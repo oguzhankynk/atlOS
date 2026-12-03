@@ -13,7 +13,7 @@
 
 #include <arch/x86_64/io/ioport.hpp>
 
-namespace Sync {
+namespace Kernel::Sync {
 
 class InterruptGuard {
 public:
@@ -36,4 +36,4 @@ private:
     bool m_wasEnabled;
 };
 
-} // namespace Sync
+} // namespace Kernel::Sync

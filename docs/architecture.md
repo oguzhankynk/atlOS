@@ -21,7 +21,7 @@
    5. constructs the `Memory::PhysicalMemoryManager`, fills it from the
       multiboot memory map (`Memory::populateFromMultiboot`, reserves the
       kernel image), constructs the `Memory::AddressSpace` on top, and the
-      kernel's `Memory::Heap` on its pages, bound to `kmalloc` and `new`
+      kernel's `Common::Heap` on its pages, bound to `kmalloc` and `new`
       (see [kernel/mm/README.md](../kernel/mm/README.md))
    6. constructs the `Fs::Vfs` and mounts the FAT16 partitions of the ATA
       disks (`Fs::mountAtaDisks`, see [`kernel/fs/README.md`](../kernel/fs/README.md))

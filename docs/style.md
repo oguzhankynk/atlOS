@@ -30,6 +30,21 @@ scripts/build.sh format-check   # fail if a file is not formatted
 
 Acronyms in type names stay upper case (`CPUInfo`, `VGAColor`).
 
+## Namespaces
+
+Which side of the system a name belongs to is part of the name:
+
+| Namespace | Code | Example |
+|---|---|---|
+| `Kernel::` | everything under `kernel/` | `Kernel::Memory::AddressSpace`, `Kernel::Threading::Scheduler` |
+| `Common::` | code built into the kernel and into user programs (`common/`) | `Common::Heap` |
+
+Inside `Kernel::` the code names its neighbours without the prefix
+(`Memory::AddressSpace`), and so do the docs. A backtrace or a symbol shows
+the full name. Functions called from C or assembly (`kernelMain`, `kmalloc`,
+`kernelPanic`, the interrupt stubs) keep C linkage, so their symbol has no
+namespace.
+
 Exceptions, all excluded from the naming check:
 
 - names shared with assembly or the linker script (`kernelMain`,
@@ -89,7 +104,7 @@ controllers and timers (`Drivers::ApicInterruptController`, `Drivers::PIC`,
 get it as their entry point argument), all built by `kernelMain` in
 `Cxx::Uninitialized` storage, and the console (`Drivers::SerialPort` and
 `Drivers::VGATextConsole` behind `CharacterSink`, bound to printf with
-`Core::setConsole`), and the kernel heap (`Memory::Heap` on
+`Core::setConsole`), and the kernel heap (`Common::Heap` on
 `Memory::AddressSpacePages`, bound to `kmalloc` and `new` with
 `Memory::setKernelHeap`). `logMsg` keeps no state and stays a function over
 printf.

@@ -8,7 +8,7 @@
 
 #include <firmware/smbios/smbios.hpp>
 
-namespace Firmware {
+namespace Kernel::Firmware {
 
 // The size word: 0 no module, 0xFFFF unknown, 0x7FFF "see the extended size"
 // (2.7, a dword in MB); bit 15 set: the rest is in KB, clear: in MB
@@ -87,4 +87,4 @@ const char* smbiosMemoryTypeName(uint8_t memoryType)
     }
 }
 
-} // namespace Firmware
+} // namespace Kernel::Firmware

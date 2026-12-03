@@ -11,7 +11,7 @@
 
 #include <mm/vmm.hpp>
 
-namespace Firmware {
+namespace Kernel::Firmware {
 
 /// The checksum of "_DMI_" covers 15 bytes: the intermediate anchor to the end
 static constexpr size_t intermediateSize = 15;
@@ -183,4 +183,4 @@ const SmbiosStructure* SmbiosTables::find(uint8_t type, uint32_t index) const
     return nullptr;
 }
 
-} // namespace Firmware
+} // namespace Kernel::Firmware

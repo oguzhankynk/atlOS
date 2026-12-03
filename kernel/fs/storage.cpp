@@ -13,7 +13,7 @@
 #include <drivers/disk/partition.hpp>
 #include <fs/fat16.hpp>
 
-namespace Fs {
+namespace Kernel::Fs {
 
 using Drivers::ATAPioDevice;
 
@@ -113,4 +113,4 @@ int mountAtaDisks(Vfs& vfs, BlockDeviceList& devices)
     return mounted;
 }
 
-} // namespace Fs
+} // namespace Kernel::Fs

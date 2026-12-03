@@ -14,7 +14,7 @@
 
 #include <sync/wait_queue.hpp>
 
-namespace Sync {
+namespace Kernel::Sync {
 
 class Mutex {
 public:
@@ -40,4 +40,4 @@ private:
     Threading::TCB* m_owner {};
 };
 
-} // namespace Sync
+} // namespace Kernel::Sync

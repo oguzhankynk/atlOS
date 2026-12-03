@@ -6,9 +6,9 @@
 #include <sched/thread.hpp>
 #include <stdio.h>
 
-extern "C" void switchTask(Threading::Registers* from, Threading::Registers* to);
+extern "C" void switchTask(Kernel::Threading::Registers* from, Kernel::Threading::Registers* to);
 
-namespace Threading {
+namespace Kernel::Threading {
 
 // The task the CPU runs now, see currentTask()
 static TCB* s_currentTask {};
@@ -246,4 +246,4 @@ TCB& Scheduler::current()
     return *m_readyQueue[m_currentThreadIndex];
 }
 
-} // namespace Threading
+} // namespace Kernel::Threading

@@ -9,7 +9,7 @@
 
 #include <stdint.h>
 
-namespace Shell {
+namespace Kernel::Shell {
 
 /**
  * @brief Split line in place into words: spaces and tabs separate them,
@@ -26,4 +26,4 @@ int splitWords(char* line, char* words[], int maxWords);
  */
 bool parseNumber(const char* text, uint64_t& value);
 
-} // namespace Shell
+} // namespace Kernel::Shell

@@ -21,7 +21,7 @@
 #include <drivers/vga.hpp>
 #include <drivers/vga_console.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 VGATextConsole::VGATextConsole(volatile uint16_t* buffer)
     : m_buffer(buffer)
@@ -213,4 +213,4 @@ void VGATextConsole::scroll()
         putEntryAt(' ', m_color, col, height - 1);
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

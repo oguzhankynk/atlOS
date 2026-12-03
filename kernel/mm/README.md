@@ -138,7 +138,7 @@ address space, one addition away; atlOS needs exactly that for user
 programs.
 
 **Heap: a free list on the address space's pages** (`heap.cpp`).
-`Memory::Heap` ([common/heap/](../../common/heap/README.md)) gets its pages
+`Common::Heap` ([common/heap/](../../common/heap/README.md)) gets its pages
 from a `Memory::AddressSpacePages`, which asks `AddressSpace::allocatePages`
 for 2 MB pages and gives them back when a whole chunk is free again.
 `kmalloc` and `operator new` can not be handed an object, so `kernelMain`

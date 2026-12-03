@@ -9,7 +9,7 @@
 
 #include <stdint.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 /// Where a function sits: bus 0..255, device 0..31, function 0..7 ("00:1f.2")
 struct PciAddress {
@@ -50,4 +50,4 @@ public:
     uint32_t read32(PciAddress address, uint8_t offset) override;
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

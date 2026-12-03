@@ -19,7 +19,7 @@
 
 #pragma once
 
-namespace Cxx {
+namespace Kernel::Cxx {
 /**
  * @brief Initialize all global/static C++ constructors.
  *

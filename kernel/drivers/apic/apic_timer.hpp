@@ -11,7 +11,7 @@
 
 #include <drivers/tick_source.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 class LocalApic;
 
@@ -53,4 +53,4 @@ private:
     uint32_t m_initialCount {};
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

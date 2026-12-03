@@ -11,7 +11,7 @@
 #include <drivers/disk/block_device.hpp>
 #include <fs/vfs.hpp>
 
-namespace Fs {
+namespace Kernel::Fs {
 
 /// The disks and partitions found at boot, by name (the shell's disk command).
 struct BlockDeviceList {
@@ -40,4 +40,4 @@ struct BlockDeviceList {
  */
 int mountAtaDisks(Vfs& vfs, BlockDeviceList& devices);
 
-} // namespace Fs
+} // namespace Kernel::Fs

@@ -76,7 +76,7 @@
 #include <sync/spinlock.hpp>
 #include <sync/wait_queue.hpp>
 
-namespace SelfTest {
+namespace Kernel::SelfTest {
 using namespace Memory;
 
 static int s_passed {};
@@ -496,8 +496,8 @@ static void testHeapFreeList()
         return;
 
     {
-        Memory::FixedRegionPages source(region, pageSize * pages, pageSize);
-        Memory::Heap heap(source);
+        Common::FixedRegionPages source(region, pageSize * pages, pageSize);
+        Common::Heap heap(source);
         CHECK(source.pageCount() == pages);
         CHECK(heap.statistics().chunks == 0); // nothing is taken before the first allocation
 
@@ -508,7 +508,7 @@ static void testHeapFreeList()
         CHECK(a == region + 32);
         CHECK(a && b && c && (uintptr_t)b % 16 == 0 && (uintptr_t)c % 16 == 0);
         CHECK(heap.usableSize(a) == 16 && heap.usableSize(b) == 112 && heap.usableSize(c) == 32);
-        Memory::Heap::Statistics stats = heap.statistics();
+        Common::Heap::Statistics stats = heap.statistics();
         CHECK(stats.chunks == 1 && stats.reserved == pageSize && stats.inUse == 160 && stats.freeBlocks == 1);
 
         // First fit: a freed block is used again, split if it is larger than needed
@@ -4056,4 +4056,4 @@ int run(PhysicalMemoryManager& pmm, AddressSpace& space, Threading::Scheduler& s
     return s_failed;
 }
 
-} // namespace SelfTest
+} // namespace Kernel::SelfTest

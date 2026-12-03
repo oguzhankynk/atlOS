@@ -24,7 +24,7 @@
 #include <mm/vmm.hpp>
 #include <sched/scheduler.hpp>
 
-namespace Threading {
+namespace Kernel::Threading {
 static uint16_t s_taskIdCounter {};
 
 class ThreadImpl {

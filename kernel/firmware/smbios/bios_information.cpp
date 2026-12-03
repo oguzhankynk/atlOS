@@ -8,7 +8,7 @@
 
 #include <firmware/smbios/smbios.hpp>
 
-namespace Firmware {
+namespace Kernel::Firmware {
 
 bool decodeBiosInformation(const SmbiosStructure& s, BiosInformation& info)
 {
@@ -29,4 +29,4 @@ bool decodeBiosInformation(const SmbiosStructure& s, BiosInformation& info)
     return true;
 }
 
-} // namespace Firmware
+} // namespace Kernel::Firmware

@@ -10,7 +10,7 @@
 
 #include <core/halt.hpp>
 
-namespace CrashTest {
+namespace Kernel::CrashTest {
 
 // A function of its own, so the backtrace has a frame to show above the fault
 __attribute__((noinline)) static uint64_t readUnmapped()
@@ -28,4 +28,4 @@ void run()
     Core::haltWithStatus(Core::ExitStatus::Failure);
 }
 
-} // namespace CrashTest
+} // namespace Kernel::CrashTest

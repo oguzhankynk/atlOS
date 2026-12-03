@@ -8,7 +8,7 @@
 
 #include <string.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 // Sector 0 of an MBR disk: 446 bytes of boot code, four 16 byte entries, 0x55 0xAA
 struct MbrEntry {
@@ -80,4 +80,4 @@ bool PartitionDevice::writeSectors(uint64_t lba, uint32_t count, const void* buf
     return m_disk.writeSectors(m_firstLba + lba, count, buffer);
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

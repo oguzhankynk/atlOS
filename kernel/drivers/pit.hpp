@@ -23,7 +23,7 @@
 #include <drivers/tick_source.hpp>
 #include <stdint.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 /**
  * @brief Channel 0 of the 8253/8254 PIT as a periodic tick, delivered on Irq::Timer.
@@ -50,4 +50,4 @@ private:
  */
 bool pitBusyWait(uint32_t microseconds);
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

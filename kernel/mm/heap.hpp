@@ -16,12 +16,12 @@ void kfree(void*);
 
 #include <heap/heap.hpp>
 
-namespace Memory {
+namespace Kernel::Memory {
 
 class AddressSpace;
 
 /// The kernel heap's pages: 2 MB pages of an address space, anywhere above the kernel image.
-class AddressSpacePages final : public PageSource {
+class AddressSpacePages final : public Common::PageSource {
 public:
     explicit AddressSpacePages(AddressSpace& space)
         : m_space(space)
@@ -42,10 +42,10 @@ private:
  * (operator new, C callers), so kernelMain binds them once, before the first
  * kmalloc. A boundary global, see docs/style.md.
  */
-void setKernelHeap(Heap& heap, AddressSpace& space);
+void setKernelHeap(Common::Heap& heap, AddressSpace& space);
 
 /// The heap bound with setKernelHeap; panics if none is.
-Heap& kernelHeap();
+Common::Heap& kernelHeap();
 
 /**
  * @brief The kernel's address space, as bound with setKernelHeap. What
@@ -53,5 +53,5 @@ Heap& kernelHeap();
  */
 AddressSpace& kernelAddressSpace();
 
-} // namespace Memory
+} // namespace Kernel::Memory
 #endif

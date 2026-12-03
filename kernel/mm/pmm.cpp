@@ -23,7 +23,7 @@
 
 #include <core/logger.hpp>
 
-namespace Memory {
+namespace Kernel::Memory {
 
 /// Enable / Disable logs
 static constexpr LogFlag dbgLog = LogFlag::NoLog; // every allocation: very chatty
@@ -266,4 +266,4 @@ void PhysicalMemoryManager::freeFrame(const void* frame)
     logMsg(errLog, "PMM: freeFrame: 0x%llx does not belong to any frame pool\n", address);
 }
 
-} // namespace Memory
+} // namespace Kernel::Memory

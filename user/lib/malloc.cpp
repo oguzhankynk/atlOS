@@ -15,9 +15,9 @@ inline void* operator new(unsigned long, void* where) noexcept
     return where;
 }
 
-alignas(Memory::FixedRegionPages) static unsigned char s_pagesStorage[sizeof(Memory::FixedRegionPages)];
-alignas(Memory::Heap) static unsigned char s_heapStorage[sizeof(Memory::Heap)];
-static Memory::Heap* s_heap;
+alignas(Common::FixedRegionPages) static unsigned char s_pagesStorage[sizeof(Common::FixedRegionPages)];
+alignas(Common::Heap) static unsigned char s_heapStorage[sizeof(Common::Heap)];
+static Common::Heap* s_heap;
 static unsigned long s_heapBase;
 static unsigned long s_heapSize;
 
@@ -27,8 +27,8 @@ void atlos_heap_init(unsigned long base, unsigned long size, unsigned long pageS
     s_heapSize = size;
     if (!base || !size || !pageSize)
         return; // no heap: malloc returns NULL
-    auto* pages = new (s_pagesStorage) Memory::FixedRegionPages(reinterpret_cast<void*>(base), size, pageSize);
-    s_heap = new (s_heapStorage) Memory::Heap(*pages);
+    auto* pages = new (s_pagesStorage) Common::FixedRegionPages(reinterpret_cast<void*>(base), size, pageSize);
+    s_heap = new (s_heapStorage) Common::Heap(*pages);
 }
 
 extern "C" void* malloc(unsigned long size)

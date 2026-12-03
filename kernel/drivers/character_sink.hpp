@@ -7,7 +7,7 @@
 
 #include <stddef.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 class CharacterSink {
 public:
@@ -20,4 +20,4 @@ protected:
     ~CharacterSink() = default;
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

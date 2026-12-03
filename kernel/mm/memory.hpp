@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 
-namespace Memory {
+namespace Kernel::Memory {
 
 class PhysicalMemoryManager;
 
@@ -21,4 +21,4 @@ void printLayout();
  */
 void populateFromMultiboot(PhysicalMemoryManager& pmm, uintptr_t mbInfoAddr);
 
-} // namespace Memory
+} // namespace Kernel::Memory

@@ -36,13 +36,13 @@ void kernelPanicFrom(const char* str, uint64_t rip, uint64_t rbp)
 
     if (s_panicking) {
         printf("\n==== PANIC WHILE PANICKING: %s ====\n", str);
-        Core::haltWithStatus(Core::ExitStatus::Panic);
+        Kernel::Core::haltWithStatus(Kernel::Core::ExitStatus::Panic);
     }
     s_panicking = true;
 
     printf("\n==== KERNEL PANIC ====\n%s\n", str);
-    Backtrace::print(rip, rbp);
-    Core::haltWithStatus(Core::ExitStatus::Panic);
+    Kernel::Backtrace::print(rip, rbp);
+    Kernel::Core::haltWithStatus(Kernel::Core::ExitStatus::Panic);
 }
 
 void kernelPanic(const char* str)

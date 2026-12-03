@@ -11,7 +11,7 @@
 
 #include <sched/scheduler.hpp>
 
-namespace Sync {
+namespace Kernel::Sync {
 
 class WaitQueue {
 public:
@@ -58,4 +58,4 @@ private:
     uint32_t m_count {};
 };
 
-} // namespace Sync
+} // namespace Kernel::Sync

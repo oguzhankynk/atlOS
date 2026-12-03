@@ -11,7 +11,7 @@
 
 #include <drivers/pci/config_space.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 /// Offsets of the configuration header every function has
 enum PciRegister : uint8_t {
@@ -72,4 +72,4 @@ const char* pciVendorName(uint16_t vendorId);
 /// A capability's name, e.g. "PCI Express"; nullptr for one without a name here.
 const char* pciCapabilityName(uint8_t id);
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

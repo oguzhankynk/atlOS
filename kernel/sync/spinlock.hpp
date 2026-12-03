@@ -21,7 +21,7 @@
 
 #include <sync/atomic.hpp>
 
-namespace Sync {
+namespace Kernel::Sync {
 
 /**
  * @brief Busy waiting lock, for several CPUs (SMP).
@@ -52,4 +52,4 @@ public:
      */
     void unlock();
 };
-} // namespace Sync
+} // namespace Kernel::Sync

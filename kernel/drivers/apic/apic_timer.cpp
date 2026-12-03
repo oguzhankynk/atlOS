@@ -14,7 +14,7 @@
 #include <drivers/pit.hpp>
 #include <sync/interrupt_guard.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 /// The divide configuration register's code for 16 (bits 3, 1..0: 0b0011)
 static constexpr uint32_t divideBy16 = 0x3;
@@ -70,4 +70,4 @@ bool ApicTimer::start(uint32_t periodNs, TickHandler handler, void* arg)
     return true;
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

@@ -8,7 +8,7 @@
 
 #include <string.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 MemoryBlockDevice::MemoryBlockDevice(void* buffer, uint64_t sectorCount)
     : m_data(static_cast<uint8_t*>(buffer))
@@ -32,4 +32,4 @@ bool MemoryBlockDevice::writeSectors(uint64_t lba, uint32_t count, const void* b
     return true;
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

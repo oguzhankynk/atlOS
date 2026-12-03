@@ -9,7 +9,7 @@
 
 #include <stdint.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 class LocalApic {
 public:
@@ -70,4 +70,4 @@ private:
     uint64_t m_physAddress;
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

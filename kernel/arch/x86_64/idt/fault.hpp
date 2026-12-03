@@ -13,7 +13,7 @@
 
 #include <arch/x86_64/cpu/cpu.hpp>
 
-namespace Fault {
+namespace Kernel::Fault {
 
 /// @brief Error code of a page fault (Intel SDM Vol. 3A, "Interrupt 14—Page-Fault Exception").
 struct PageFaultError {
@@ -73,4 +73,4 @@ uint32_t exceptionTableSize();
 /// @brief printReport, then panic with a backtrace of the faulting code.
 [[noreturn]] void reportException(const InterruptFrame& frame);
 
-} // namespace Fault
+} // namespace Kernel::Fault

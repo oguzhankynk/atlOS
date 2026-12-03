@@ -8,7 +8,7 @@
 
 #include <stdio.h>
 
-namespace Backtrace {
+namespace Kernel::Backtrace {
 
 int collect(uint64_t rbp, uint64_t* addresses, int max)
 {
@@ -41,4 +41,4 @@ void print(uint64_t rip, uint64_t rbp)
         printf("  #%d 0x%016lx\n", i + 1, addresses[i]);
 }
 
-} // namespace Backtrace
+} // namespace Kernel::Backtrace

@@ -9,7 +9,7 @@
 #include <arch/x86_64/io/ioport.hpp>
 #include <sync/interrupt_guard.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 uint32_t PciPortConfigSpace::read32(PciAddress address, uint8_t offset)
 {
@@ -23,4 +23,4 @@ uint32_t PciPortConfigSpace::read32(PciAddress address, uint8_t offset)
     return IOPort::inportl(dataPort);
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

@@ -20,7 +20,7 @@
 
 #include <stdint.h>
 
-namespace IOPort {
+namespace Kernel::IOPort {
 
 /**
  * @brief Writes a byte to the specified I/O port.
@@ -77,4 +77,4 @@ void disableInterrupts(void);
  */
 bool interruptsEnabled(void);
 
-} // namespace IOPort
+} // namespace Kernel::IOPort

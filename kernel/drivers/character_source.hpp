@@ -7,7 +7,7 @@
 
 #pragma once
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 class CharacterSource {
 public:
@@ -22,4 +22,4 @@ protected:
     ~CharacterSource() = default;
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

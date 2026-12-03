@@ -11,7 +11,7 @@
 #include <drivers/apic/io_apic.hpp>
 #include <drivers/apic/local_apic.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 // A spurious interrupt is not in service: nothing to end, nothing to do
 static void ignoreSpurious(void*)
@@ -114,4 +114,4 @@ bool ApicInterruptController::locate(Irq irq, const IoApic*& ioApic, uint32_t& p
     return true;
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

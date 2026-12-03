@@ -5,11 +5,11 @@
 
 #pragma once
 
-namespace Drivers {
+namespace Kernel::Drivers {
 class CharacterSink;
 }
 
-namespace Core {
+namespace Kernel::Core {
 
 /**
  * @brief Send printf output to sink from now on.
@@ -22,4 +22,4 @@ namespace Core {
  */
 Drivers::CharacterSink* setConsole(Drivers::CharacterSink& sink);
 
-} // namespace Core
+} // namespace Kernel::Core

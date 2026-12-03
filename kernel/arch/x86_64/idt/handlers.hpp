@@ -27,11 +27,11 @@
  */
 typedef void (*InterruptHandlerFunction)(void*);
 
-namespace Drivers {
+namespace Kernel::Drivers {
 class InterruptController;
 }
 
-namespace Handlers {
+namespace Kernel::Handlers {
 
 /**
  * @brief Initializes the Handler
@@ -65,4 +65,4 @@ void setInterruptController(Drivers::InterruptController* controller);
  */
 void interruptHandler(uint32_t exceptionNo);
 
-}; // namespace Handlers
+}; // namespace Kernel::Handlers

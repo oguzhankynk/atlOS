@@ -8,7 +8,7 @@
 #include <arch/x86_64/idt/handlers.hpp>
 #include <stdint.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 /**
  * @brief Legacy ISA IRQ lines. An APIC routes the same numbers through the I/O APIC.
@@ -55,4 +55,4 @@ protected:
     ~InterruptController() = default;
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

@@ -12,7 +12,7 @@
 
 #include <arch/x86_64/io/ioport.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 // Registers, as offsets from the channel's I/O base
 static constexpr uint16_t regData = 0;
@@ -204,4 +204,4 @@ bool ATAPioDevice::writeSectors(uint64_t lba, uint32_t count, const void* buffer
     return waitNotBusy();
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

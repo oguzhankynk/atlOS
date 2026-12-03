@@ -9,7 +9,7 @@
 
 #include <stdint.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 class BlockDevice {
 public:
@@ -40,4 +40,4 @@ inline bool isSectorRangeValid(uint64_t lba, uint32_t count, uint64_t sectorCoun
     return lba <= sectorCount && count <= sectorCount - lba;
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

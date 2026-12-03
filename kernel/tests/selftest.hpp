@@ -10,36 +10,36 @@
 
 #pragma once
 
-namespace Memory {
+namespace Kernel::Memory {
 class AddressSpace;
 class PhysicalMemoryManager;
 }
 
-namespace Threading {
+namespace Kernel::Threading {
 class Scheduler;
 }
 
-namespace Drivers {
+namespace Kernel::Drivers {
 class ApicInterruptController;
 class ApicTimer;
 class CharacterQueue;
 class InterruptController;
 }
 
-namespace Firmware {
+namespace Kernel::Firmware {
 class AcpiTables;
 class SmbiosTables;
 }
 
-namespace Fs {
+namespace Kernel::Fs {
 class Vfs;
 }
 
-namespace Process {
+namespace Kernel::Process {
 class Runtime;
 }
 
-namespace SelfTest {
+namespace Kernel::SelfTest {
 
 /// What kernelMain chose for the interrupts and the tick
 struct Interrupts {
@@ -69,4 +69,4 @@ int run(Memory::PhysicalMemoryManager& pmm, Memory::AddressSpace& kernelSpace, T
     Process::Runtime& runtime, Drivers::CharacterQueue& input, const Interrupts& interrupts,
     const Firmware::SmbiosTables& smbios);
 
-} // namespace SelfTest
+} // namespace Kernel::SelfTest

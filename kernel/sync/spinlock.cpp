@@ -19,7 +19,7 @@
 
 #include <sync/spinlock.hpp>
 
-namespace Sync {
+namespace Kernel::Sync {
 /**
  * @brief Acquire the lock, spin until it is available
  *
@@ -49,4 +49,4 @@ void Spinlock::unlock()
     // This ensures that the lock is safely released and visible to all threads in the correct order.
     m_locked.store(false);
 }
-} // namespace Sync
+} // namespace Kernel::Sync

@@ -11,7 +11,7 @@
 #include <sched/thread.hpp>
 #include <sync/interrupt_guard.hpp>
 
-namespace Sync {
+namespace Kernel::Sync {
 
 WaitQueue::~WaitQueue()
 {
@@ -59,4 +59,4 @@ void WaitQueue::wakeAll()
     }
 }
 
-} // namespace Sync
+} // namespace Kernel::Sync

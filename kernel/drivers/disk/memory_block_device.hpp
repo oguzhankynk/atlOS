@@ -9,7 +9,7 @@
 
 #include <drivers/disk/block_device.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 class MemoryBlockDevice final : public BlockDevice {
 public:
@@ -26,4 +26,4 @@ private:
     uint64_t m_sectorCount;
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

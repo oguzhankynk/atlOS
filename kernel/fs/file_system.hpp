@@ -12,7 +12,7 @@
 
 #include <stdint.h>
 
-namespace Fs {
+namespace Kernel::Fs {
 
 /// "NAME.EXT" (8.3) is the longest name for now
 static constexpr uint32_t maxNameLength = 12;
@@ -69,4 +69,4 @@ protected:
     ~FileSystem() = default;
 };
 
-} // namespace Fs
+} // namespace Kernel::Fs

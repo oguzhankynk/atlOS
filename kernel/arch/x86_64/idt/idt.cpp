@@ -27,7 +27,7 @@
 #include <arch/x86_64/idt/idt.hpp>
 #include <proc/process.hpp>
 
-namespace IDT {
+namespace Kernel::IDT {
 
 #define INT(x) extern "C" void INT_##x();
 #define INT_RESERVED(x)
@@ -471,4 +471,4 @@ extern "C" void intHandler(InterruptFrame& regs)
 
     Handlers::interruptHandler(regs.intNo);
 }
-}; // namespace IDT
+}; // namespace Kernel::IDT

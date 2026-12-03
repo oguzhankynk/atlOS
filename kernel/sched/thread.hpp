@@ -20,11 +20,11 @@
 
 #include <stdint.h>
 
-namespace Memory {
+namespace Kernel::Memory {
 class AddressSpace;
 }
 
-namespace Threading {
+namespace Kernel::Threading {
 enum class ThreadState {
     Running,
     Ready,

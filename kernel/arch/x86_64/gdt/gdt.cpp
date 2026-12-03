@@ -21,7 +21,7 @@
 
 #include <arch/x86_64/cpu/cpu.hpp>
 
-namespace GDT {
+namespace Kernel::GDT {
 /**
  * @brief Global Descriptor Table (GDT) entries.
  *

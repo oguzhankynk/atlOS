@@ -17,7 +17,7 @@
  *
  */
 #include <arch/x86_64/io/ioport.hpp>
-namespace IOPort {
+namespace Kernel::IOPort {
 
 /**
  * @brief Writes a byte to the specified I/O port.
@@ -119,4 +119,4 @@ bool interruptsEnabled(void)
     return flags & (1 << 9); // IF
 }
 
-} // namespace IOPort
+} // namespace Kernel::IOPort

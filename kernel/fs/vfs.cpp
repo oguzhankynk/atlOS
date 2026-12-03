@@ -8,7 +8,7 @@
 
 #include <string.h>
 
-namespace Fs {
+namespace Kernel::Fs {
 
 bool Vfs::mount(const char* name, FileSystem& fileSystem)
 {
@@ -137,4 +137,4 @@ bool Vfs::removeDirectory(const char* path)
     return fileSystem && fileSystem->removeDirectory(rest);
 }
 
-} // namespace Fs
+} // namespace Kernel::Fs

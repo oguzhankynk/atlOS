@@ -10,7 +10,7 @@
 
 #include <firmware/acpi/acpi.hpp>
 
-namespace Firmware {
+namespace Kernel::Firmware {
 
 /// After the table header: the local APIC address and the flags, then the entries
 static constexpr uint32_t madtEntriesOffset = sizeof(AcpiTableHeader) + 8;
@@ -72,4 +72,4 @@ IsaRoute isaRoute(const MadtInfo& info, uint8_t irq)
     return { irq, false, false };
 }
 
-} // namespace Firmware
+} // namespace Kernel::Firmware

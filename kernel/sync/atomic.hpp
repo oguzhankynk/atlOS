@@ -14,7 +14,7 @@
 
 #include <stdint.h>
 
-namespace Sync {
+namespace Kernel::Sync {
 
 template <typename T>
 class Atomic {
@@ -55,4 +55,4 @@ private:
     T m_value {};
 };
 
-} // namespace Sync
+} // namespace Kernel::Sync

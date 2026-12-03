@@ -11,7 +11,7 @@
 
 #include <sync/wait_queue.hpp>
 
-namespace Sync {
+namespace Kernel::Sync {
 
 class Semaphore {
 public:
@@ -47,4 +47,4 @@ private:
     uint32_t m_max;
 };
 
-} // namespace Sync
+} // namespace Kernel::Sync

@@ -6,7 +6,7 @@
 
 #include <sync/condition_variable.hpp>
 
-namespace Sync {
+namespace Kernel::Sync {
 
 void ConditionVariable::wait(Mutex& mutex)
 {
@@ -28,4 +28,4 @@ void ConditionVariable::notifyAll()
     m_waiters.wakeAll();
 }
 
-} // namespace Sync
+} // namespace Kernel::Sync

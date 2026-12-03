@@ -28,15 +28,15 @@
 #include <stdint.h>
 #include <sync/atomic.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 class TickSource;
 }
 
-namespace Memory {
+namespace Kernel::Memory {
 class AddressSpace;
 }
 
-namespace Threading {
+namespace Kernel::Threading {
 
 class Scheduler {
 public:
@@ -156,4 +156,4 @@ void yield();
 void sleep(uint64_t ms);
 [[noreturn]] void exitThread();
 
-} // namespace Threading
+} // namespace Kernel::Threading

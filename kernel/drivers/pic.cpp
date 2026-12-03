@@ -21,7 +21,7 @@
 #include <arch/x86_64/io/ioport.hpp>
 #include <drivers/pic.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 // I/O port addresses for the master and slave PICs
 static constexpr uint16_t masterCommandPort = 0x20;
@@ -97,4 +97,4 @@ void PIC::endOfInterrupt(uint32_t vector)
     IOPort::outportb(masterCommandPort, endOfInterruptCommand);
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

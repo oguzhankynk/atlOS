@@ -25,7 +25,7 @@
 #include <arch/x86_64/idt/idt.hpp>
 #include <drivers/interrupt_controller.hpp>
 
-namespace Handlers {
+namespace Kernel::Handlers {
 
 static InterruptHandlerFunction s_funcs[IDT::idtTableLen];
 static void* s_args[IDT::idtTableLen];
@@ -100,4 +100,4 @@ void interruptHandler(uint32_t exceptionNo)
     fn(arg);
 }
 
-}; // namespace Handlers
+}; // namespace Kernel::Handlers

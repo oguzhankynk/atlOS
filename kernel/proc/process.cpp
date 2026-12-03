@@ -20,7 +20,7 @@
 
 extern "C" [[noreturn]] void enterUserMode(uint64_t rip, uint64_t rsp);
 
-namespace Process {
+namespace Kernel::Process {
 
 using Memory::AddressSpace;
 
@@ -508,4 +508,4 @@ void Runtime::exitCurrent(int64_t code)
     Threading::exitThread();
 }
 
-} // namespace Process
+} // namespace Kernel::Process

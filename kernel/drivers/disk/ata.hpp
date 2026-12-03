@@ -11,7 +11,7 @@
 
 #include <drivers/disk/block_device.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 class ATAPioDevice final : public BlockDevice {
 public:
@@ -58,4 +58,4 @@ private:
     char m_name[16] {};
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

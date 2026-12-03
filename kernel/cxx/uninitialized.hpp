@@ -16,7 +16,7 @@
 #include <core/panic.hpp>
 #include <new>
 
-namespace Cxx {
+namespace Kernel::Cxx {
 
 template <typename T>
 class Uninitialized {
@@ -55,4 +55,4 @@ private:
     bool m_constructed { false };
 };
 
-} // namespace Cxx
+} // namespace Kernel::Cxx

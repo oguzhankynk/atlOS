@@ -12,7 +12,7 @@
 #include <drivers/interrupt_controller.hpp>
 #include <drivers/scancode.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 /**
  * @brief The keyboard behind the 8042 PS/2 controller.
@@ -42,4 +42,4 @@ private:
     CharacterQueue& m_queue;
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

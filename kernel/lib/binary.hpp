@@ -20,12 +20,12 @@
 
 #include <stdint.h>
 
-namespace Utils {
+namespace Kernel::Utils {
 
 /**
  * @brief Namespace for byte manipulation and bit operations helper functions.
  */
-namespace Binary {
+namespace Kernel::Binary {
 
     /**
      * @brief Sets the specified bit flag (to 1).
@@ -96,6 +96,6 @@ namespace Binary {
         return (static_cast<uint16_t>(high) << 8) | low;
     }
 
-} // namespace Binary
+} // namespace Kernel::Binary
 
-} // namespace Utils
+} // namespace Kernel::Utils

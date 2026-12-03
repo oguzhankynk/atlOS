@@ -1,6 +1,6 @@
 # The heap (`common/heap/`)
 
-`Memory::Heap` hands out blocks of any size and takes them back: the
+`Common::Heap` hands out blocks of any size and takes them back: the
 kernel's `kmalloc` and `new`, and a user program's `malloc`. It is the same
 code in both, built twice; only the `PageSource` it gets its pages from
 differs.
@@ -9,7 +9,7 @@ differs.
 kmalloc / new / delete          kernel/mm/heap.cpp            malloc / free           user/lib/malloc.cpp
           │                                                         │
           ▼                                                         ▼
-       Memory::Heap   (heap.cpp: a free list, first fit, neighbours merged on free)
+       Common::Heap   (heap.cpp: a free list, first fit, neighbours merged on free)
           │                                                         │
           ▼                                                         ▼
 AddressSpacePages: 2 MB pages of                         FixedRegionPages: the pages of the region

@@ -13,7 +13,7 @@
 
 #include <stdint.h>
 
-namespace Backtrace {
+namespace Kernel::Backtrace {
 
 /// @brief At most this many frames are printed.
 static constexpr int maxFrames = 16;
@@ -34,4 +34,4 @@ int collect(uint64_t rbp, uint64_t* addresses, int max);
  */
 void print(uint64_t rip, uint64_t rbp);
 
-} // namespace Backtrace
+} // namespace Kernel::Backtrace

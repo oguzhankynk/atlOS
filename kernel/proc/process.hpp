@@ -13,25 +13,25 @@
 #include <arch/x86_64/cpu/cpu.hpp>
 #include <sync/semaphore.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 class CharacterSource;
 }
 
-namespace Fs {
+namespace Kernel::Fs {
 class Vfs;
 }
 
-namespace Memory {
+namespace Kernel::Memory {
 class AddressSpace;
 class PhysicalMemoryManager;
 }
 
-namespace Threading {
+namespace Kernel::Threading {
 class Scheduler;
 class Thread;
 }
 
-namespace Process {
+namespace Kernel::Process {
 
 /// The system call numbers (rax); arguments in rdi, rsi, rdx; the result in rax
 enum SystemCall : uint64_t {
@@ -203,4 +203,4 @@ void setRuntime(Runtime* runtime);
 /// The bound runtime, nullptr if there is none.
 Runtime* runtime();
 
-} // namespace Process
+} // namespace Kernel::Process

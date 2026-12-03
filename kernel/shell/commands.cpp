@@ -46,7 +46,7 @@
 #include <shell/parser.hpp>
 #include <sync/interrupt_guard.hpp>
 
-namespace Shell {
+namespace Kernel::Shell {
 
 using Memory::AddressSpace;
 
@@ -330,7 +330,7 @@ static void cmdMem(Interpreter& shell, int, char**)
         pmm.freeBlockCount() * block / (1024ULL * 1024), pmm.freeBlockCount(),
         pmm.capacity() * block / (1024ULL * 1024 * 1024));
 
-    Memory::Heap::Statistics heap = Memory::kernelHeap().statistics();
+    Common::Heap::Statistics heap = Memory::kernelHeap().statistics();
     printf("heap:     %lu KB in use of %lu KB taken from the address space (%u chunk(s), %u free block(s))\n",
         heap.inUse / 1024, heap.reserved / 1024, heap.chunks, heap.freeBlocks);
 
@@ -1681,4 +1681,4 @@ const Command* commands()
     return s_commands;
 }
 
-} // namespace Shell
+} // namespace Kernel::Shell

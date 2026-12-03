@@ -10,7 +10,7 @@
 #include <arch/x86_64/idt/handlers.hpp>
 #include <arch/x86_64/mmu/mmu.inc>
 
-namespace Memory {
+namespace Kernel::Memory {
 
 void printLayout()
 {
@@ -112,4 +112,4 @@ void populateFromMultiboot(PhysicalMemoryManager& pmm, uintptr_t mbInfoAddr)
     pmm.reserveRegion((void*)mbInfoAddr, totalSize);
 }
 
-} // namespace Memory
+} // namespace Kernel::Memory

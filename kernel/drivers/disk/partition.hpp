@@ -10,7 +10,7 @@
 
 #include <drivers/disk/block_device.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 /// @brief One used entry of the MBR partition table.
 struct PartitionInfo {
@@ -51,4 +51,4 @@ private:
     char m_name[16] {};
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

@@ -11,7 +11,7 @@
 #include <mm/constants.hpp>
 #include <mm/vmm.hpp>
 
-namespace Process {
+namespace Kernel::Process {
 
 // The parts of the ELF64 file format the loader needs (System V ABI, "ELF-64 Object File Format")
 struct ElfHeader {
@@ -164,4 +164,4 @@ ElfError parseElf(const uint8_t* data, uint64_t size, ElfImage& image)
     return ElfError::EntryOutsideSegments;
 }
 
-} // namespace Process
+} // namespace Kernel::Process

@@ -22,7 +22,7 @@
 #include <sync/mutex.hpp>
 #include <sync/wait_queue.hpp>
 
-namespace Sync {
+namespace Kernel::Sync {
 
 class ConditionVariable {
 public:
@@ -46,4 +46,4 @@ private:
     WaitQueue m_waiters;
 };
 
-} // namespace Sync
+} // namespace Kernel::Sync
