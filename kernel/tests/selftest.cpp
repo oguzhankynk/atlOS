@@ -76,7 +76,7 @@
 #include <sync/spinlock.hpp>
 #include <sync/wait_queue.hpp>
 
-namespace SelfTest {
+namespace Kernel::SelfTest {
 using namespace Memory;
 
 static int s_passed {};
@@ -496,8 +496,8 @@ static void testHeapFreeList()
         return;
 
     {
-        Memory::FixedRegionPages source(region, pageSize * pages, pageSize);
-        Memory::Heap heap(source);
+        Common::FixedRegionPages source(region, pageSize * pages, pageSize);
+        Common::Heap heap(source);
         CHECK(source.pageCount() == pages);
         CHECK(heap.statistics().chunks == 0); // nothing is taken before the first allocation
 
@@ -508,7 +508,7 @@ static void testHeapFreeList()
         CHECK(a == region + 32);
         CHECK(a && b && c && (uintptr_t)b % 16 == 0 && (uintptr_t)c % 16 == 0);
         CHECK(heap.usableSize(a) == 16 && heap.usableSize(b) == 112 && heap.usableSize(c) == 32);
-        Memory::Heap::Statistics stats = heap.statistics();
+        Common::Heap::Statistics stats = heap.statistics();
         CHECK(stats.chunks == 1 && stats.reserved == pageSize && stats.inUse == 160 && stats.freeBlocks == 1);
 
         // First fit: a freed block is used again, split if it is larger than needed
@@ -1021,7 +1021,7 @@ static volatile uint64_t s_countA {};
 static volatile uint64_t s_countB {};
 static volatile bool s_frameAligned {};
 
-static void counterA()
+static int64_t counterA(void*)
 {
     Scheduler& scheduler = Threading::currentScheduler();
     // After "push rbp" the frame must be 16 byte aligned if the thread was
@@ -1032,15 +1032,17 @@ static void counterA()
         s_countA = s_countA + 1;
         scheduler.yield();
     }
+    return 0;
 }
 
-static void counterB()
+static int64_t counterB(void*)
 {
     Scheduler& scheduler = Threading::currentScheduler();
     for (uint64_t i = 0; i < rounds; i++) {
         s_countB = s_countB + 1;
         scheduler.yield();
     }
+    return 0;
 }
 
 /**
@@ -1064,7 +1066,7 @@ static void testThreadStack(Scheduler& scheduler, AddressSpace& space)
 {
     group("Thread stack");
 
-    Thread* t = new Thread(scheduler, space, counterA, false);
+    Thread* t = new Thread(scheduler, space, counterA, nullptr, false);
 
     // threadStartPoint is entered by "ret", so rsp must look like right after a call
     uintptr_t sp = t->getTCB().regs.rsp;
@@ -1079,10 +1081,11 @@ static void testThreadStack(Scheduler& scheduler, AddressSpace& space)
 
 static int s_threadFrames {};
 
-static void backtraceInThread()
+static int64_t backtraceInThread(void*)
 {
     uint64_t addresses[Backtrace::maxFrames];
     s_threadFrames = backtraceHere(addresses, Backtrace::maxFrames);
+    return 0;
 }
 
 static void testThreadBacktrace(Scheduler& scheduler, AddressSpace& space)
@@ -1130,12 +1133,13 @@ static void testRoundRobin(AddressSpace& space)
 
 static volatile uint64_t s_sleptTicks {};
 
-static void sleeper()
+static int64_t sleeper(void*)
 {
     Scheduler& scheduler = Threading::currentScheduler();
     uint64_t t0 = scheduler.ticks();
     scheduler.sleep(50);
     s_sleptTicks = scheduler.ticks() - t0;
+    return 0;
 }
 
 static void testSleepFakeTicks(AddressSpace& space)
@@ -1169,7 +1173,7 @@ static void testSleepRealTime(Scheduler& scheduler, AddressSpace& space)
     group("Scheduler sleep (kernel, real ticks)");
 
     // Nothing else can run: the idle thread halts until the timer wakes the caller
-    const Threading::TCB& idle = scheduler.task(Scheduler::idleIndex);
+    const Threading::TCB& idle = scheduler.idleTask();
     uint64_t idleRuns = idle.runs;
     uint64_t idleTicks = idle.cpuTicks;
     uint64_t t0 = scheduler.ticks();
@@ -1194,9 +1198,10 @@ static void testSleepRealTime(Scheduler& scheduler, AddressSpace& space)
 
 static FakeTickSource* s_fakeTicks {};
 
-static void chargeFiveTicks()
+static int64_t chargeFiveTicks(void*)
 {
     s_fakeTicks->advance(5);
+    return 0;
 }
 
 static void testCpuTime(AddressSpace& space)
@@ -1205,8 +1210,8 @@ static void testCpuTime(AddressSpace& space)
 
     FakeTickSource ticks;
     Scheduler scheduler(ticks, space);
-    const Threading::TCB& caller = scheduler.task(0);
-    const Threading::TCB& idle = scheduler.task(Scheduler::idleIndex);
+    const Threading::TCB& caller = scheduler.bootTask();
+    const Threading::TCB& idle = scheduler.idleTask();
     CHECK(!strcmp(idle.name, "idle"));
     CHECK(idle.state == ThreadState::Ready);
 
@@ -1232,12 +1237,13 @@ static void testCpuTime(AddressSpace& space)
 
 static volatile int s_blockStage {};
 
-static void blocker()
+static int64_t blocker(void*)
 {
     Scheduler& scheduler = Threading::currentScheduler();
     s_blockStage = 1;
     scheduler.block();
     s_blockStage = 2;
+    return 0;
 }
 
 static void testBlock(AddressSpace& space)
@@ -1262,9 +1268,10 @@ static void testBlock(AddressSpace& space)
 
 static volatile bool s_ran {};
 
-static void neverRuns()
+static int64_t neverRuns(void*)
 {
     s_ran = true;
+    return 0;
 }
 
 static void testRemove(AddressSpace& space)
@@ -1274,15 +1281,153 @@ static void testRemove(AddressSpace& space)
     FakeTickSource ticks;
     Scheduler scheduler(ticks, space);
 
-    // Deleting a queued thread before it ran takes it out of the queue
+    // removeTask takes a queued thread out before it ran; deleting it then does not wait
     Thread* t = new Thread(scheduler, space, neverRuns);
     CHECK(scheduler.taskCount() == 3);
-    delete t;
+    scheduler.removeTask(*t);
     CHECK(scheduler.taskCount() == 2);
+    delete t;
 
     for (int i = 0; i < 5; i++)
         scheduler.yield();
     CHECK(!s_ran);
+
+    // Deleting a thread that is still queued waits for it (std::jthread): it runs to its end first
+    t = new Thread(scheduler, space, neverRuns);
+    delete t;
+    CHECK(s_ran);
+    CHECK(scheduler.taskCount() == 2);
+}
+
+// arg: a number; the thread returns it doubled
+static int64_t doubler(void* arg)
+{
+    return 2 * reinterpret_cast<int64_t>(arg);
+}
+
+// Ends through exitThread in the middle: the code after it never runs
+static volatile bool s_afterExit {};
+
+static int64_t exitsEarly(void*)
+{
+    Threading::exitThread(42);
+    s_afterExit = true;
+}
+
+static Abi::ThreadId s_seenId {};
+
+static int64_t recordId(void*)
+{
+    s_seenId = Threading::currentThread();
+    Threading::yield();
+    return 0;
+}
+
+static void testThreadExitCodes(AddressSpace& space)
+{
+    group("Thread arguments, exit codes and wait (isolated)");
+
+    FakeTickSource ticks;
+    Scheduler scheduler(ticks, space);
+
+    // The argument goes in, the return value comes out of wait
+    Thread* t = new Thread(scheduler, space, doubler, reinterpret_cast<void*>(21));
+    CHECK(!t->hasEnded());
+    CHECK(t->wait() == 42);
+    CHECK(t->hasEnded());
+    CHECK(t->wait() == 42); // again: at once, the same code
+    delete t;
+
+    // exitThread ends it where it is
+    s_afterExit = false;
+    t = new Thread(scheduler, space, exitsEarly);
+    CHECK(t->wait() == 42);
+    CHECK(!s_afterExit);
+    delete t;
+
+    // Kernel threads belong to process 0: pid 0 in the upper half, a number below
+    t = new Thread(scheduler, space, recordId);
+    Thread* u = new Thread(scheduler, space, recordId);
+    CHECK(Abi::processOf(t->id()) == 0 && Abi::processOf(u->id()) == 0);
+    CHECK(Abi::numberOf(u->id()) == Abi::numberOf(t->id()) + 1);
+    scheduler.yield();
+    CHECK(s_seenId == u->id());
+    CHECK(Threading::currentThread() == scheduler.bootTask().id);
+    delete t;
+    delete u;
+}
+
+// No limit but memory: more threads than the old fixed queue (16) held, all waiting on one queue
+static Sync::WaitQueue* s_crowdQueue {};
+static int s_crowdWoken {};
+
+static int64_t crowdMember(void* arg)
+{
+    s_crowdQueue->wait();
+    s_crowdWoken++;
+    return reinterpret_cast<int64_t>(arg);
+}
+
+static void testManyThreads(AddressSpace& space)
+{
+    group("Scheduler and WaitQueue without a limit (isolated)");
+
+    constexpr int count = 40;
+    FakeTickSource ticks;
+    Scheduler scheduler(ticks, space);
+    Sync::WaitQueue queue;
+    s_crowdQueue = &queue;
+    s_crowdWoken = 0;
+
+    Thread* threads[count];
+    for (int i = 0; i < count; i++)
+        threads[i] = new Thread(scheduler, space, crowdMember, reinterpret_cast<void*>(static_cast<int64_t>(i)));
+    CHECK(scheduler.taskCount() == count + 2);
+
+    scheduler.yield();
+    CHECK(queue.waiterCount() == count);
+
+    queue.wakeAll();
+    int64_t sum = 0;
+    for (int i = 0; i < count; i++) {
+        sum += threads[i]->wait();
+        delete threads[i];
+    }
+    CHECK(s_crowdWoken == count);
+    CHECK(sum == count * (count - 1) / 2);
+    CHECK(scheduler.taskCount() == 2);
+}
+
+struct ListItem {
+    Utils::ListNode link;
+    int value;
+};
+
+static void testIntrusiveList()
+{
+    group("Intrusive list");
+
+    Utils::IntrusiveList<ListItem, &ListItem::link> list;
+    ListItem a { {}, 1 };
+    ListItem b { {}, 2 };
+    ListItem c { {}, 3 };
+    CHECK(list.isEmpty() && list.first() == nullptr && list.popFront() == nullptr);
+
+    list.pushBack(a);
+    list.pushBack(b);
+    list.pushBack(c);
+    CHECK(list.count() == 3 && list.first() == &a && list.next(a) == &b && list.next(c) == nullptr);
+    CHECK(list.nextAround(c) == &a);
+    CHECK(a.link.isLinked() && list.contains(b));
+
+    // Out of the middle: the neighbours close up
+    list.remove(b);
+    CHECK(!b.link.isLinked() && !list.contains(b));
+    CHECK(list.count() == 2 && list.next(a) == &c);
+
+    CHECK(list.popFront() == &a);
+    CHECK(list.popFront() == &c);
+    CHECK(list.isEmpty() && list.count() == 0);
 }
 
 static void testSchedulersAreIndependent(Scheduler& kernelScheduler, AddressSpace& space)
@@ -1400,11 +1545,12 @@ static Sync::WaitQueue* s_waitQueue {};
 static int s_wakeOrder[3] {};
 static int s_wakeCount {};
 
-template <int Id>
-static void queueWaiter()
+// arg: the waiter's number, recorded in the order they wake up
+static int64_t queueWaiter(void* arg)
 {
     s_waitQueue->wait();
-    s_wakeOrder[s_wakeCount++] = Id;
+    s_wakeOrder[s_wakeCount++] = static_cast<int>(reinterpret_cast<int64_t>(arg));
+    return 0;
 }
 
 static void testWaitQueue(AddressSpace& space)
@@ -1419,9 +1565,9 @@ static void testWaitQueue(AddressSpace& space)
 
     CHECK(queue.wakeOne() == nullptr);
 
-    Thread* a = new Thread(scheduler, space, queueWaiter<0>);
-    Thread* b = new Thread(scheduler, space, queueWaiter<1>);
-    Thread* c = new Thread(scheduler, space, queueWaiter<2>);
+    Thread* a = new Thread(scheduler, space, queueWaiter, reinterpret_cast<void*>(0));
+    Thread* b = new Thread(scheduler, space, queueWaiter, reinterpret_cast<void*>(1));
+    Thread* c = new Thread(scheduler, space, queueWaiter, reinterpret_cast<void*>(2));
 
     // One yield: a, b and c each run until they wait
     scheduler.yield();
@@ -1450,12 +1596,13 @@ static void testWaitQueue(AddressSpace& space)
 static Sync::Semaphore* s_semaphore {};
 static int s_taken {};
 
-static void semaphoreTaker()
+static int64_t semaphoreTaker(void*)
 {
     for (int i = 0; i < 3; i++) {
         s_semaphore->take();
         s_taken++;
     }
+    return 0;
 }
 
 // What an interrupt handler would do: give from interrupt context
@@ -1526,16 +1673,17 @@ static Sync::Semaphore* s_filledSlots {};
 static int s_consumedSum {};
 static bool s_consumedInOrder {};
 
-static void producer()
+static int64_t producer(void*)
 {
     for (int i = 1; i <= itemCount; i++) {
         s_freeSlots->take();
         s_buffer[i % bufferSize] = i;
         s_filledSlots->give();
     }
+    return 0;
 }
 
-static void consumer()
+static int64_t consumer(void*)
 {
     Scheduler& scheduler = Threading::currentScheduler();
     for (int i = 1; i <= itemCount; i++) {
@@ -1547,6 +1695,7 @@ static void consumer()
         if (i % 3 == 0)
             scheduler.yield(); // let the producer fill the buffer
     }
+    return 0;
 }
 
 static void testProducerConsumer(AddressSpace& space)
@@ -1579,17 +1728,18 @@ static Sync::Mutex* s_mutex {};
 static int s_mutexLog[4] {};
 static int s_mutexLogCount {};
 
-// Holds the mutex across yields: without it, the two would interleave
-template <int Id>
-static void mutexUser()
+// Holds the mutex across yields: without it, the two would interleave. arg: its number
+static int64_t mutexUser(void* arg)
 {
+    int id = static_cast<int>(reinterpret_cast<int64_t>(arg));
     Scheduler& scheduler = Threading::currentScheduler();
     s_mutex->lock();
-    s_mutexLog[s_mutexLogCount++] = Id * 10; // in
+    s_mutexLog[s_mutexLogCount++] = id * 10; // in
     for (int i = 0; i < 3; i++)
         scheduler.yield();
-    s_mutexLog[s_mutexLogCount++] = Id * 10 + 1; // out
+    s_mutexLog[s_mutexLogCount++] = id * 10 + 1; // out
     s_mutex->unlock();
+    return 0;
 }
 
 static void testMutex(AddressSpace& space)
@@ -1613,8 +1763,8 @@ static void testMutex(AddressSpace& space)
 
     // The test holds the mutex: both threads wait, in order
     mutex.lock();
-    Thread* a = new Thread(scheduler, space, mutexUser<1>);
-    Thread* b = new Thread(scheduler, space, mutexUser<2>);
+    Thread* a = new Thread(scheduler, space, mutexUser, reinterpret_cast<void*>(1));
+    Thread* b = new Thread(scheduler, space, mutexUser, reinterpret_cast<void*>(2));
     scheduler.yield();
     CHECK(s_mutexLogCount == 0);
     CHECK(a->getTCB().state == ThreadState::Blocked);
@@ -1638,7 +1788,7 @@ static bool s_ready {};
 static int s_wakeups {};
 static int s_sawReady {};
 
-static void conditionWaiter()
+static int64_t conditionWaiter(void*)
 {
     s_mutex->lock();
     while (!s_ready) {
@@ -1647,6 +1797,7 @@ static void conditionWaiter()
     }
     s_sawReady++;
     s_mutex->unlock();
+    return 0;
 }
 
 static void testConditionVariable(AddressSpace& space)
@@ -1820,10 +1971,11 @@ static void typeText(Drivers::PS2Keyboard& keyboard, const char* text)
 static Drivers::CharacterQueue* s_queue {};
 static char s_line[8] {};
 
-static void lineReader()
+static int64_t lineReader(void*)
 {
     for (int i = 0; i < 3; i++)
         s_line[i] = s_queue->read();
+    return 0;
 }
 
 static void testKeyboard(AddressSpace& space)
@@ -3405,10 +3557,11 @@ static void testLineEditor()
     CHECK(capped);
 }
 
-static void longSleeper()
+static int64_t longSleeper(void*)
 {
     Scheduler& scheduler = Threading::currentScheduler();
     scheduler.sleep(100000);
+    return 0;
 }
 
 // Run one command line, return what it printed
@@ -3535,7 +3688,10 @@ static void testShell(PhysicalMemoryManager& pmm, AddressSpace& space, Scheduler
     bool threads = sink.contains("*0") && sink.contains("kernel") && sink.contains("running")
         && sink.contains(sleeper->getName()) && sink.contains("sleeping") && sink.contains(" ms")
         && sink.contains("idle") && sink.contains("3 task(s)");
-    bool ps = (runCommand(shell, sink, "ps"), sink.contains("sleeping"));
+    bool ps = (runCommand(shell, sink, "ps"), sink.contains("pid") && sink.contains("kernel") && sink.contains("threads"));
+    char sleeperId[24];
+    snprintf(sleeperId, sizeof(sleeperId), "0.%u", Abi::numberOf(sleeper->id()));
+    bool tids = (runCommand(shell, sink, "tasks"), sink.contains(sleeperId) && sink.contains("tid"));
 
     // CPU time: since boot, and over a window the shell sleeps through (the idle thread runs)
     bool sched = (runCommand(shell, sink, "sched"), sink.contains("context switches") && sink.contains("idle") && sink.contains("cpu ms") && sink.contains("%"));
@@ -3637,6 +3793,7 @@ static void testShell(PhysicalMemoryManager& pmm, AddressSpace& space, Scheduler
     CHECK(in && badPort);
     CHECK(threads);
     CHECK(ps);
+    CHECK(tids);
     CHECK(sched && top && topBad);
     CHECK(help && helpGroup && helpCommand && helpUnknown);
     CHECK(disk && diskRead && diskSecond && diskBad);
@@ -3889,7 +4046,39 @@ static void testUserPrograms(PhysicalMemoryManager& pmm, Process::Runtime& runti
     bool heapLimit = runtime.spawn("/disk0/BIN/MALLOC.ELF", 1, mallocArgs, Process::Runtime::maxHeapSize + 1) == -1
         && sink.contains("at most 64 MB");
 
+    // Threads: they share the program's memory, get an argument, give back a code
+    sink.clear();
+    int threadsPid = 0;
+    int64_t threads = runProgram(runtime, "/disk0/BIN/THREADS.ELF", &threadsPid);
+    bool threadsOutput = sink.contains("threads: counter 8") && sink.contains("threads: all as expected");
+
+    // pids: the lowest free one, so a finished program's number comes back
+    bool pidReused = threadsPid == 1;
+
+    // main returns while two threads still run: the process ends with main's code
+    sink.clear();
+    const char* const mainArgs[] = { "THREXIT.ELF", "main" };
+    int64_t mainEnds = runProgram(runtime, "/disk0/BIN/THREXIT.ELF", nullptr, 2, mainArgs);
+    bool mainEndsOutput = sink.contains("main returns") && !sink.contains("woke up") && sink.contains("exited with 3]");
+
+    // A worker calls exitProcess while main waits for it: main ends too
+    sink.clear();
+    const char* const workerArgs[] = { "THREXIT.ELF", "worker" };
+    int64_t workerEnds = runProgram(runtime, "/disk0/BIN/THREXIT.ELF", nullptr, 2, workerArgs);
+    bool workerEndsOutput = sink.contains("a worker ends the process") && !sink.contains("not reached");
+
+    // A thread runs into its guard page: a page fault, the whole program ends
+    sink.clear();
+    int64_t overflow = runProgram(runtime, "/disk0/BIN/OVERFLOW.ELF");
+    bool overflowOutput = sink.contains("stack overflow: thread 1 of pid") && !sink.contains("not reached");
+
     Core::setConsole(*previous);
+    CHECK(threads == 0 && threadsOutput);
+    CHECK(pidReused);
+    CHECK(mainEnds == 3 && mainEndsOutput);
+    CHECK(workerEnds == 5 && workerEndsOutput);
+    CHECK(overflow == 128 + 14 && overflowOutput);
+    CHECK(runtime.count() == 0);
     CHECK(hello == 0 && helloOutput);
     CHECK(reaped);
     CHECK(fault == 128 + 14);
@@ -3923,18 +4112,20 @@ static Scheduler* s_seenScheduler {};
 static int s_wokenBySemaphore {};
 static Sync::Semaphore* s_crossSemaphore {};
 
-static void recordCurrent()
+static int64_t recordCurrent(void*)
 {
     s_seenTask = &Threading::currentTask();
     s_seenScheduler = &Threading::currentScheduler();
     Threading::yield(); // the free functions act on this thread's scheduler
     Threading::sleep(0);
+    return 0;
 }
 
-static void waitOnSemaphore()
+static int64_t waitOnSemaphore(void*)
 {
     s_crossSemaphore->take();
     s_wokenBySemaphore++;
+    return 0;
 }
 
 static void testCurrentTask(Scheduler& kernelScheduler, AddressSpace& space)
@@ -4015,6 +4206,9 @@ int run(PhysicalMemoryManager& pmm, AddressSpace& space, Threading::Scheduler& s
     testSleepRealTime(scheduler, space);
     testBlock(space);
     testRemove(space);
+    testThreadExitCodes(space);
+    testManyThreads(space);
+    testIntrusiveList();
     testCpuTime(space);
     testSchedulersAreIndependent(scheduler, space);
     testCurrentTask(scheduler, space);
@@ -4056,4 +4250,4 @@ int run(PhysicalMemoryManager& pmm, AddressSpace& space, Threading::Scheduler& s
     return s_failed;
 }
 
-} // namespace SelfTest
+} // namespace Kernel::SelfTest

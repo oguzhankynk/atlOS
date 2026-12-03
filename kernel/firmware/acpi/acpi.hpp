@@ -10,7 +10,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-namespace Firmware {
+namespace Kernel::Firmware {
 
 /// Root System Description Pointer: where the firmware's tables start
 struct [[gnu::packed]] AcpiRsdp {
@@ -100,4 +100,4 @@ private:
     uint32_t m_count {};
 };
 
-} // namespace Firmware
+} // namespace Kernel::Firmware

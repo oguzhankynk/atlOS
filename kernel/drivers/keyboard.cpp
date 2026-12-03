@@ -8,7 +8,7 @@
 
 #include <arch/x86_64/io/ioport.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 // 8042 PS/2 controller
 static constexpr uint16_t dataPort = 0x60;
@@ -66,4 +66,4 @@ void PS2Keyboard::handleScancode(uint8_t byte)
     }
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

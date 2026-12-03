@@ -25,7 +25,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 class VGATextConsole final : public CharacterSink {
 public:
@@ -85,4 +85,4 @@ private:
     uint32_t m_utf8Left {};
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

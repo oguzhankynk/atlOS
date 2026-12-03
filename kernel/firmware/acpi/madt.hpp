@@ -9,7 +9,7 @@
 
 #include <stdint.h>
 
-namespace Firmware {
+namespace Kernel::Firmware {
 
 struct AcpiTableHeader;
 
@@ -94,4 +94,4 @@ struct IsaRoute {
 /// The route of irq (0 .. 15): its override, or the GSI of the same number, active high, edge
 IsaRoute isaRoute(const MadtInfo& info, uint8_t irq);
 
-} // namespace Firmware
+} // namespace Kernel::Firmware

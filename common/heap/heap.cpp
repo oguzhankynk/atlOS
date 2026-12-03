@@ -1,6 +1,6 @@
 #include <heap/heap.hpp>
 
-namespace Memory {
+namespace Common {
 
 // The start of a run of pages from the source: the link to the next chunk,
 // then blocks up to the end of the pages
@@ -299,4 +299,4 @@ void Heap::releaseIfEmpty(Block* block)
     m_pages.freePages(chunk, chunk->pages);
 }
 
-} // namespace Memory
+} // namespace Common

@@ -4,12 +4,14 @@
  * this is a protection violation. The kernel reports it and ends the
  * program with exit code 128 + 14; the kernel itself goes on.
  */
-#include "atlos.h"
+#include "atlos.hpp"
 
-int main(void)
+using namespace User;
+
+int main()
 {
     print("about to write to address 0\n");
-    *(volatile int*)0 = 1;
+    *reinterpret_cast<volatile int*>(0) = 1;
     print("not reached\n");
     return 0;
 }

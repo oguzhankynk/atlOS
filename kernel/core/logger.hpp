@@ -22,6 +22,8 @@
 #include <stdarg.h>
 #include <stdio.h>
 
+namespace Kernel {
+
 /**
  * @brief Enum class to control logging behavior.
  *
@@ -57,3 +59,5 @@ static inline void logMsg(LogFlag flag, const char* format, ...)
         va_end(args);
     }
 }
+
+} // namespace Kernel

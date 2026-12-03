@@ -1,6 +1,6 @@
 #include <heap/fixed_region_pages.hpp>
 
-namespace Memory {
+namespace Common {
 
 FixedRegionPages::FixedRegionPages(void* base, size_t size, size_t pageSize)
     : m_base(static_cast<uint8_t*>(base))
@@ -47,4 +47,4 @@ void FixedRegionPages::freePages(void* pages, size_t count)
         m_used &= ~(1ULL << page);
 }
 
-} // namespace Memory
+} // namespace Common

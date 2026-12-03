@@ -31,7 +31,7 @@
     reach the active ones).
 */
 
-namespace Memory {
+namespace Kernel::Memory {
 
 static constexpr LogFlag dbgLog = LogFlag::NoLog; // every mapping: very chatty
 static constexpr LogFlag infLog = LogFlag::Log;
@@ -507,4 +507,4 @@ bool AddressSpace::isActive() const
     return (readCr3() & tableAddrMask) == m_pml4;
 }
 
-} // namespace Memory
+} // namespace Kernel::Memory

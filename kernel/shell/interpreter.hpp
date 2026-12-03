@@ -12,7 +12,7 @@
 
 #include <shell/line_editor.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 class ApicInterruptController;
 class ApicTimer;
 class CharacterSource;
@@ -21,30 +21,30 @@ class SerialPort;
 class VGATextConsole;
 }
 
-namespace Firmware {
+namespace Kernel::Firmware {
 class AcpiTables;
 class SmbiosTables;
 }
 
-namespace Fs {
+namespace Kernel::Fs {
 class Vfs;
 struct BlockDeviceList;
 }
 
-namespace Memory {
+namespace Kernel::Memory {
 class AddressSpace;
 class PhysicalMemoryManager;
 }
 
-namespace Threading {
+namespace Kernel::Threading {
 class Scheduler;
 }
 
-namespace Process {
+namespace Kernel::Process {
 class Runtime;
 }
 
-namespace Shell {
+namespace Kernel::Shell {
 
 /// What the commands work on, handed in by kernelMain (no globals).
 struct Context {
@@ -112,4 +112,4 @@ struct Command {
 /// The command table, ended by an entry with name nullptr.
 const Command* commands();
 
-} // namespace Shell
+} // namespace Kernel::Shell

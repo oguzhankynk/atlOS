@@ -6,7 +6,7 @@
 
 #include <drivers/pci/pci.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 static bool readDevice(PciConfigSpace& config, PciAddress address, PciDevice& device)
 {
@@ -164,4 +164,4 @@ const char* pciCapabilityName(uint8_t id)
     }
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

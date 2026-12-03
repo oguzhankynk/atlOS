@@ -22,6 +22,8 @@
 #include <stdio.h>
 #include <string.h>
 
+namespace Kernel {
+
 static void printCPUFeatures(const CPUFeatures* features);
 static void printProcessorType(const ProcessorType* processor);
 static void printCacheInfo(const CacheList* cacheList);
@@ -321,3 +323,5 @@ static void cpuid04hCommand(CacheList* pCacheList)
         pCacheList->cacheCount++;
     }
 }
+
+} // namespace Kernel

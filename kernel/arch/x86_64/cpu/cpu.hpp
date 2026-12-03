@@ -27,6 +27,8 @@
 #include <stdint.h>
 #include <stdio.h>
 
+namespace Kernel {
+
 /// @brief Represents the Processor Type information.
 struct ProcessorType {
     uint32_t stepping : 4; ///< Stepping (4 bits)
@@ -198,5 +200,7 @@ void initializeCpuInfo(CPUInfo* cpuInfo);
 /// @brief Prints the CPU information.
 /// @param cpuInfo Pointer to the CPUInfo structure containing CPU information to be printed.
 void printCPUInfo(const CPUInfo* cpuInfo);
+
+} // namespace Kernel
 
 #endif // __ASSEMBLER__

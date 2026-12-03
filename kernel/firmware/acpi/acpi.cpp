@@ -12,7 +12,7 @@
 #include <arch/x86_64/boot/multiboot2.inc>
 #include <mm/vmm.hpp>
 
-namespace Firmware {
+namespace Kernel::Firmware {
 
 /// The ACPI 1.0 part of the RSDP, what its checksum covers
 static constexpr size_t rsdpVersion1Size = 20;
@@ -112,4 +112,4 @@ const AcpiTableHeader* AcpiTables::find(const char* signature) const
     return nullptr;
 }
 
-} // namespace Firmware
+} // namespace Kernel::Firmware

@@ -9,7 +9,7 @@
 
 #include <stdint.h>
 
-namespace Shell {
+namespace Kernel::Shell {
 
 /**
  * @brief Characters go in one at a time (feed); the editor echoes them
@@ -61,4 +61,4 @@ private:
     uint32_t m_browse {};
 };
 
-} // namespace Shell
+} // namespace Kernel::Shell

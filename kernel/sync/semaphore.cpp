@@ -9,7 +9,7 @@
 #include <core/panic.hpp>
 #include <sync/interrupt_guard.hpp>
 
-namespace Sync {
+namespace Kernel::Sync {
 
 Semaphore::Semaphore(uint32_t initial, uint32_t max)
     : m_count(initial)
@@ -57,4 +57,4 @@ bool Semaphore::give()
     return true;
 }
 
-} // namespace Sync
+} // namespace Kernel::Sync

@@ -13,7 +13,7 @@
 
 #include <fs/file_system.hpp>
 
-namespace Fs {
+namespace Kernel::Fs {
 
 class Vfs {
 public:
@@ -59,4 +59,4 @@ private:
     uint32_t m_count {};
 };
 
-} // namespace Fs
+} // namespace Kernel::Fs

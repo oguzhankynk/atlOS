@@ -8,7 +8,7 @@
 
 #include <firmware/smbios/smbios.hpp>
 
-namespace Firmware {
+namespace Kernel::Firmware {
 
 bool decodeBaseboardInformation(const SmbiosStructure& s, BaseboardInformation& info)
 {
@@ -27,4 +27,4 @@ bool decodeBaseboardInformation(const SmbiosStructure& s, BaseboardInformation& 
     return true;
 }
 
-} // namespace Firmware
+} // namespace Kernel::Firmware

@@ -4,7 +4,7 @@
 
 #include <mm/constants.hpp>
 
-namespace Memory {
+namespace Kernel::Memory {
 
 class PhysicalMemoryManager;
 
@@ -159,4 +159,4 @@ private:
     bool m_isKernel;
 };
 
-} // namespace Memory
+} // namespace Kernel::Memory

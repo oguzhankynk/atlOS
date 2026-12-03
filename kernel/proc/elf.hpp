@@ -10,7 +10,7 @@
 
 #include <stdint.h>
 
-namespace Process {
+namespace Kernel::Process {
 
 /// One PT_LOAD segment: memSize bytes at virtAddr, the first fileSize of them from the file
 struct ElfSegment {
@@ -53,4 +53,4 @@ const char* elfErrorName(ElfError error);
 /// Check the file and collect its PT_LOAD segments and entry point.
 ElfError parseElf(const uint8_t* data, uint64_t size, ElfImage& image);
 
-} // namespace Process
+} // namespace Kernel::Process

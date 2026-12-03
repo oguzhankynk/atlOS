@@ -11,7 +11,7 @@
 #include <arch/x86_64/idt/idt.hpp>
 #include <core/panic.hpp>
 
-namespace Fault {
+namespace Kernel::Fault {
 
 using IDT::ExternalInterrupts;
 
@@ -210,4 +210,4 @@ void reportException(const InterruptFrame& frame)
     kernelPanicFrom(exceptionName(frame.intNo), frame.rip, frame.rbp);
 }
 
-} // namespace Fault
+} // namespace Kernel::Fault

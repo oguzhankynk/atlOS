@@ -7,6 +7,60 @@ versions may change interfaces. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-03
+
+### Added
+
+- Processes and threads: `Process::Process` owns the address space, the
+  open files and the heap, and holds any number of threads
+  (`Process::UserThread`); the scheduler runs every thread in one pool and
+  does not look at processes. Process 0 is the kernel, its threads the
+  kernel threads. pids are the lowest free number
+- Thread ids (`Abi::ThreadId`): the pid in the upper 32 bits, the thread's
+  number in its process in the lower 32 (the main thread is 0)
+- Thread system calls: `startThread` (9), `exitThread` (10), `waitThread`
+  (11), `currentThread` (12); `User::Threading::Thread` for programs with
+  the same API as the kernel's `Threading::Thread`, a trampoline so a thread
+  may return, and the destructor that waits
+- Every user thread has a 2 MB stack page with an unmapped 2 MB guard
+  below it, taken when the thread starts and given back when it is waited
+  for; a fault in the guard names the thread (`stack overflow: thread 1 of
+  pid 3`). No limit on threads but memory (`-ENOMEM`)
+- A program ends when its main thread ends, on `exitProcess` from any
+  thread, or on a fault in any thread: it is marked dying and each thread
+  ends when it next returns to ring 3 or starts; a sleeping one is woken
+- Kernel threads: `int64_t entry(void* arg)`, the return value is the exit
+  code, `Thread::wait()`, `Thread::id()`, `Threading::exitThread(code)`,
+  `Threading::currentThread()`; deleting a queued thread waits for it
+- `Utils::IntrusiveList` (`kernel/lib/intrusive_list.hpp`): the
+  scheduler's tasks and the wait queues are linked through the TCBs
+- `common/abi/abi.hpp` (`Abi::`): the system call numbers, errors, open
+  flags, auxv types and ids, one header for the kernel and user programs
+- The shell's `ps` lists the processes (threads, stack pages, open files,
+  state); `tasks`, `sched` and `top` show thread ids as `pid.number`
+- User programs `THREADS.ELF`, `THREXIT.ELF`, `OVERFLOW.ELF`
+
+### Changed
+
+- Kernel code is in namespace `Kernel::` (`Kernel::Memory`,
+  `Kernel::Threading`, ...); the shared heap is `Common::Heap`
+- User programs are C++17: `user/lib/atlos.hpp` (namespace `User`, the
+  kernel's names: `User::Threading::yield`, `User::Process::exitProcess`,
+  `printHex`, `printNumber`, `heapInfo`), global constructors run before
+  `main`, `new` and `delete` on the heap; the file and console calls keep
+  their standard C names. The programs are `.cpp` files
+- System calls 0 and 7 are `exitProcess` and `currentProcess`
+- The scheduler and `Sync::WaitQueue` have no limit (were 16 tasks); the
+  scheduler lists its tasks with `firstTask`/`nextTask`, `bootTask`,
+  `idleTask`
+- At most 64 programs at once (`Runtime::maxProcesses`)
+- The boot stack is 64 KB
+
+### Removed
+
+- `user/lib/atlos.h`, `Scheduler::maxTasks`, `Scheduler::idleIndex`,
+  `Scheduler::task(index)`, `Runtime::exitCurrent` (now `exitProcess`)
+
 ## [0.6.1] - 2026-11-06
 
 ### Fixed
@@ -338,7 +392,8 @@ First release.
 - libc was built with SSE although SSE is never enabled
 - serial writes did not wait for the transmitter between bytes
 
-[Unreleased]: https://github.com/oguzhankynk/atlOS/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/oguzhankynk/atlOS/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/oguzhankynk/atlOS/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/oguzhankynk/atlOS/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/oguzhankynk/atlOS/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/oguzhankynk/atlOS/compare/v0.4.0...v0.5.0

@@ -9,7 +9,7 @@
 
 #include <stdint.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 class IoApic {
 public:
@@ -60,4 +60,4 @@ private:
     uint32_t m_gsiBase;
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

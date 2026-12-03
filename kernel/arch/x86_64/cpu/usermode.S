@@ -1,5 +1,7 @@
 /*
- * enterUserMode(rip, rsp): start running ring 3 code. Does not return; the
+ * enterUserMode(rip, rsp, rdi, rsi): start running ring 3 code at rip with
+ * the stack at rsp and two arguments in rdi and rsi (a new thread's
+ * trampoline gets its entry and arg there; 0 for a main thread). Does not return; the
  * thread comes back to the kernel only through an interrupt, an exception
  * or a system call (int 0x80), on the TSS's rsp0 stack.
  *
@@ -19,10 +21,10 @@ enterUserMode:
         // Nothing of the kernel's registers may leak into the program
         xorl %eax, %eax
         xorl %ebx, %ebx
+        movq %rdx, %rdi         // the program's first two arguments
+        movq %rcx, %rsi
         xorl %ecx, %ecx
         xorl %edx, %edx
-        xorl %esi, %esi
-        xorl %edi, %edi
         xorl %ebp, %ebp
         xorl %r8d, %r8d
         xorl %r9d, %r9d

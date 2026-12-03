@@ -98,7 +98,7 @@
  *   --> 6.3.1 External Interrupts
  */
 
-namespace IDT {
+namespace Kernel::IDT {
 
 enum class ExternalInterrupts : uint32_t {
     DivideError = 0,
@@ -173,4 +173,4 @@ const IDTEntry& entry(uint32_t vector);
 /// @brief How many times vector has arrived since boot (the shell's irq).
 uint64_t interruptCount(uint32_t vector);
 
-}; // namespace IDT
+}; // namespace Kernel::IDT

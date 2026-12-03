@@ -2,7 +2,7 @@
 #include <drivers/character_sink.hpp>
 #include <stdio.h>
 
-namespace Core {
+namespace Kernel::Core {
 
 // Bound by kernelMain, see setConsole
 static Drivers::CharacterSink* s_console {};
@@ -21,4 +21,4 @@ Drivers::CharacterSink* setConsole(Drivers::CharacterSink& sink)
     return previous;
 }
 
-} // namespace Core
+} // namespace Kernel::Core

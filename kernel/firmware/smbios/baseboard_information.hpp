@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-namespace Firmware {
+namespace Kernel::Firmware {
 
 class SmbiosStructure;
 
@@ -27,4 +27,4 @@ struct BaseboardInformation {
 /// false if structure is not a type 2 with at least the strings up to the serial number
 bool decodeBaseboardInformation(const SmbiosStructure& structure, BaseboardInformation& info);
 
-} // namespace Firmware
+} // namespace Kernel::Firmware

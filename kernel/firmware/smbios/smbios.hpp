@@ -10,7 +10,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-namespace Firmware {
+namespace Kernel::Firmware {
 
 /// Where a BIOS puts the 2.x entry point: on a 16 byte boundary in 0xF0000 .. 0xFFFFF
 static constexpr uint64_t smbiosAreaStart = 0xF0000;
@@ -148,4 +148,4 @@ private:
     uint32_t m_count {};
 };
 
-} // namespace Firmware
+} // namespace Kernel::Firmware

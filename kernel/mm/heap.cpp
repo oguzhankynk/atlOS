@@ -1,11 +1,11 @@
-// kmalloc and friends on the kernel's Memory::Heap (common/heap/).
+// kmalloc and friends on the kernel's Common::Heap (common/heap/).
 
 #include <core/panic.hpp>
 #include <mm/constants.hpp>
 #include <mm/heap.hpp>
 #include <mm/vmm.hpp>
 
-namespace Memory {
+namespace Kernel::Memory {
 
 size_t AddressSpacePages::pageSize() const
 {
@@ -24,16 +24,16 @@ void AddressSpacePages::freePages(void* pages, size_t count)
 }
 
 // Bound by kernelMain, see setKernelHeap
-static Heap* s_kernelHeap {};
+static Common::Heap* s_kernelHeap {};
 static AddressSpace* s_kernelSpace {};
 
-void setKernelHeap(Heap& heap, AddressSpace& space)
+void setKernelHeap(Common::Heap& heap, AddressSpace& space)
 {
     s_kernelHeap = &heap;
     s_kernelSpace = &space;
 }
 
-Heap& kernelHeap()
+Common::Heap& kernelHeap()
 {
     if (!s_kernelHeap)
         kernelPanic("kmalloc before Memory::setKernelHeap");
@@ -47,27 +47,27 @@ AddressSpace& kernelAddressSpace()
     return *s_kernelSpace;
 }
 
-} // namespace Memory
+} // namespace Kernel::Memory
 
 void* kmalloc(size_t size)
 {
-    return Memory::kernelHeap().allocate(size);
+    return Kernel::Memory::kernelHeap().allocate(size);
 }
 
 void* kcalloc(size_t count, size_t size)
 {
-    return Memory::kernelHeap().allocateZeroed(count, size);
+    return Kernel::Memory::kernelHeap().allocateZeroed(count, size);
 }
 
 void* krealloc(void* block, size_t size)
 {
-    return Memory::kernelHeap().reallocate(block, size);
+    return Kernel::Memory::kernelHeap().reallocate(block, size);
 }
 
 // A pointer the heap did not hand out (or a double free) is a kernel bug:
 // stop where it happened instead of breaking the heap
 void kfree(void* block)
 {
-    if (!Memory::kernelHeap().deallocate(block))
+    if (!Kernel::Memory::kernelHeap().deallocate(block))
         kernelPanic("kfree: not a block of the kernel heap (or freed twice)");
 }

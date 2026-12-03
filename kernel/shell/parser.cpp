@@ -6,7 +6,7 @@
 
 #include <shell/parser.hpp>
 
-namespace Shell {
+namespace Kernel::Shell {
 
 static bool isSpace(char c)
 {
@@ -79,4 +79,4 @@ bool parseNumber(const char* text, uint64_t& value)
     return true;
 }
 
-} // namespace Shell
+} // namespace Kernel::Shell

@@ -27,7 +27,7 @@
 #include <arch/x86_64/idt/idt.hpp>
 #include <proc/process.hpp>
 
-namespace IDT {
+namespace Kernel::IDT {
 
 #define INT(x) extern "C" void INT_##x();
 #define INT_RESERVED(x)
@@ -458,10 +458,18 @@ extern "C" void intHandler(InterruptFrame& regs)
     }
 
     if (regs.intNo < 32) {
-        // A fault in a program ends the program, the kernel goes on
+        // A fault in a program ends the program (every thread of it), the kernel goes on
         if (Fault::isFromUserMode(regs) && Process::runtime()) {
             Fault::printReport(regs);
-            Process::runtime()->exitCurrent(128 + (int64_t)regs.intNo);
+            Process::Runtime& runtime = *Process::runtime();
+            const Process::Process* process = runtime.current();
+            uint64_t cr2;
+            asm volatile("movq %%cr2, %0"
+                         : "=r"(cr2));
+            const Process::UserThread* overflowed = process && regs.intNo == 14 ? runtime.stackOverflowAt(*process, cr2) : nullptr;
+            if (overflowed)
+                printf("(stack overflow: thread %u of pid %u ran into its guard page)\n", overflowed->number, process->pid);
+            runtime.exitProcess(128 + (int64_t)regs.intNo);
         }
         // In the kernel: code that expects the fault resumes, anything else panics
         if (Fault::fixup(regs))
@@ -471,4 +479,4 @@ extern "C" void intHandler(InterruptFrame& regs)
 
     Handlers::interruptHandler(regs.intNo);
 }
-}; // namespace IDT
+}; // namespace Kernel::IDT

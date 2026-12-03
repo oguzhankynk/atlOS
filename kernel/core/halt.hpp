@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-namespace Core {
+namespace Kernel::Core {
 
 /// @brief Why the kernel stops (the value written to the debug exit port).
 enum class ExitStatus : uint8_t {
@@ -30,4 +30,4 @@ enum class ExitStatus : uint8_t {
  */
 [[noreturn]] void haltWithStatus(ExitStatus status);
 
-} // namespace Core
+} // namespace Kernel::Core

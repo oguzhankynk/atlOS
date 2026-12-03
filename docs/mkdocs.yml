@@ -47,7 +47,7 @@ nav:
       - 7. Threads and the scheduler: kernel/sched/README.md
       - 8. Synchronization: kernel/sync/README.md
       - 9. File systems: kernel/fs/README.md
-      - 10. User programs (kernel): kernel/proc/README.md
+      - 10. Processes and threads: kernel/proc/README.md
       - 10. Writing a user program: user/README.md
       - 11. The kernel shell: kernel/shell/README.md
       - 12. PCI and PCIe: kernel/drivers/pci/README.md

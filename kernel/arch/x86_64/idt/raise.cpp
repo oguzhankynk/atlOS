@@ -6,7 +6,7 @@
 
 #include <arch/x86_64/idt/raise.hpp>
 
-namespace IDT {
+namespace Kernel::IDT {
 
 // "int" takes the vector as an immediate, so there is one function per vector,
 // made by the compiler from this template
@@ -74,4 +74,4 @@ void raise(uint8_t vector)
     table[vector]();
 }
 
-} // namespace IDT
+} // namespace Kernel::IDT

@@ -7,7 +7,7 @@
 
 #include <stdint.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 class TickSource {
 public:
@@ -24,4 +24,4 @@ protected:
     ~TickSource() = default;
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

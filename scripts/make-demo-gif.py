@@ -23,7 +23,7 @@ COMMANDS = [
     "lspci",
     "smbios",
     "ls /disk0/BIN",
-    'run /disk0/BIN/ARGS.ELF one "two words"',
+    "run /disk0/BIN/THREADS.ELF",
     "tasks",
 ]
 
@@ -108,8 +108,13 @@ class Recorder:
             self.frames.append([image, ms])
 
     def save(self, out):
+        # A GIF has one size, the first frame's; the first pictures may still
+        # be the BIOS's 640x480 graphics mode. Bring every frame to the size
+        # of the last one (the shell in 720x400 text mode)
+        size = self.frames[-1][0].size
+        images = [image if image.size == size else image.resize(size, Image.NEAREST) for image, _ in self.frames]
         # Text mode has 16 colors: a small exact palette keeps the file small
-        frames = [image.quantize(colors=16, method=Image.MEDIANCUT) for image, _ in self.frames]
+        frames = [image.quantize(colors=16, method=Image.MEDIANCUT) for image in images]
         durations = [ms for _, ms in self.frames]
         frames[0].save(out, save_all=True, append_images=frames[1:], duration=durations, loop=0, optimize=True)
 

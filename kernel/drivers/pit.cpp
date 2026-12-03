@@ -21,7 +21,7 @@
 #include <drivers/pit.hpp>
 #include <stdio.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 static constexpr uint64_t pitBaseFrequency = 1193182ULL;
 
@@ -163,4 +163,4 @@ bool pitBusyWait(uint32_t microseconds)
     return done;
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

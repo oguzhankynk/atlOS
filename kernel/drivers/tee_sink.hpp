@@ -9,7 +9,7 @@
 
 #include <drivers/character_sink.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 class TeeSink final : public CharacterSink {
 public:
@@ -30,4 +30,4 @@ private:
     CharacterSink& m_second;
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

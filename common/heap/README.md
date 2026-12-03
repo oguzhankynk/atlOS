@@ -1,6 +1,6 @@
 # The heap (`common/heap/`)
 
-`Memory::Heap` hands out blocks of any size and takes them back: the
+`Common::Heap` hands out blocks of any size and takes them back: the
 kernel's `kmalloc` and `new`, and a user program's `malloc`. It is the same
 code in both, built twice; only the `PageSource` it gets its pages from
 differs.
@@ -9,7 +9,7 @@ differs.
 kmalloc / new / delete          kernel/mm/heap.cpp            malloc / free           user/lib/malloc.cpp
           │                                                         │
           ▼                                                         ▼
-       Memory::Heap   (heap.cpp: a free list, first fit, neighbours merged on free)
+       Common::Heap   (heap.cpp: a free list, first fit, neighbours merged on free)
           │                                                         │
           ▼                                                         ▼
 AddressSpacePages: 2 MB pages of                         FixedRegionPages: the pages of the region
@@ -173,17 +173,18 @@ next page   ──►      the heap: 2 MB by default, "run -heap 8 X.ELF" for 8 
    (`user/lib/start.cpp`), which walks past `argv` and `envp`, reads the
    auxv and builds a `FixedRegionPages` and a `Heap` over the region before
    `main` runs.
-5. **Using it**: `malloc`, `calloc`, `realloc`, `free` (`user/lib/malloc.cpp`)
-   call the heap. When the region is full `malloc` returns `NULL`; the heap
-   never grows past it.
+5. **Using it**: `malloc`, `calloc`, `realloc`, `free`, `new` and `delete`
+   (`user/lib/malloc.cpp`) call the heap. When the region is full `malloc`
+   returns `nullptr` and `new` ends the program; the heap never grows past it.
 
-The heap code is C++; the programs are C and see a C interface
-(`user/lib/atlos.h`).
+`malloc` and friends keep their C names (`user/lib/atlos.hpp`); the heap
+object behind them is `Common::Heap`, the same code the kernel uses.
 
 ### Deliberately not done
 
-- No locks: the kernel's scheduler is cooperative and interrupt handlers do
-  not allocate; a program has one thread.
+- No locks: the scheduler is cooperative and interrupt handlers do not
+  allocate. The threads of a program share its heap, but `malloc` never
+  calls the kernel, so no other thread runs in the middle of it.
 - First fit walks the whole list in the worst case; no size classes, no
   bins. Freeing walks the chunks to find a pointer's chunk.
 - The magic number catches most bad pointers, not all: a pointer into the

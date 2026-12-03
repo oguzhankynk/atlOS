@@ -2,17 +2,19 @@
  * The example of user/README.md: counts to 5, then exits with the sum.
  * Shows a loop, a helper function, a global in .bss and the exit code.
  */
-#include "atlos.h"
+#include "atlos.hpp"
+
+using namespace User;
 
 static long s_sum; // .bss: starts at 0
 
 // No printf: turn a number into text by hand
-static void printNumber(long value)
+static void printDecimal(long value)
 {
     char text[24];
     int length = 0;
     do {
-        text[length++] = (char)('0' + value % 10);
+        text[length++] = static_cast<char>('0' + value % 10);
         value /= 10;
     } while (value);
 
@@ -22,10 +24,10 @@ static void printNumber(long value)
     write(1, reversed, length);
 }
 
-int main(void)
+int main()
 {
     for (long i = 1; i <= 5; i++) {
-        printNumber(i);
+        printDecimal(i);
         print(i < 5 ? " " : "\n");
         s_sum += i;
     }

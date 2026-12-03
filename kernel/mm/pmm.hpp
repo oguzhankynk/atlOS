@@ -21,7 +21,7 @@
 #include <mm/constants.hpp>
 #include <stdint.h>
 
-namespace Memory {
+namespace Kernel::Memory {
 
 /**
  * @brief Manages physical memory in 2 MB blocks, plus 4 KB frames for page tables.
@@ -120,4 +120,4 @@ private:
     uint32_t m_framePoolCount {};
 };
 
-} // namespace Memory
+} // namespace Kernel::Memory

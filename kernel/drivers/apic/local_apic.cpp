@@ -9,7 +9,7 @@
 #include <arch/x86_64/cpu/cpuid.hpp>
 #include <arch/x86_64/cpu/msr.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 static constexpr uint32_t cpuidApic = 1 << 9;
 static constexpr uint64_t apicBaseEnable = 1 << 11;
@@ -42,4 +42,4 @@ void LocalApic::enable(uint8_t spuriousVector)
     write(RegisterSpurious, spuriousEnable | spuriousVector);
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

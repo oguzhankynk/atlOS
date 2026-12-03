@@ -12,7 +12,7 @@
 
 #include <stdint.h>
 
-namespace CrashTest {
+namespace Kernel::CrashTest {
 
 /// @brief Read by run(). Nothing is mapped there: above the identity mapped
 /// boot memory, far below the higher half kernel.
@@ -21,4 +21,4 @@ static constexpr uintptr_t faultAddress = 0xDEAD0000;
 /// @brief Read faultAddress, which must page fault and panic.
 [[noreturn]] void run();
 
-} // namespace CrashTest
+} // namespace Kernel::CrashTest

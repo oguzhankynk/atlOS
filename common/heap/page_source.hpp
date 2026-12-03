@@ -11,7 +11,7 @@
 
 #include <stddef.h>
 
-namespace Memory {
+namespace Common {
 
 class PageSource {
 public:
@@ -29,4 +29,4 @@ protected:
     ~PageSource() = default;
 };
 
-} // namespace Memory
+} // namespace Common

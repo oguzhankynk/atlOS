@@ -12,7 +12,7 @@
 #include <drivers/interrupt_controller.hpp>
 #include <firmware/acpi/madt.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 class IoApic;
 class LocalApic;
@@ -67,4 +67,4 @@ private:
     Route m_routes[irqCount] {};
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

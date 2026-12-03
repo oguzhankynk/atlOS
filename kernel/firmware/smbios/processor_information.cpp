@@ -8,7 +8,7 @@
 
 #include <firmware/smbios/smbios.hpp>
 
-namespace Firmware {
+namespace Kernel::Firmware {
 
 bool decodeProcessorInformation(const SmbiosStructure& s, ProcessorInformation& info)
 {
@@ -34,4 +34,4 @@ bool decodeProcessorInformation(const SmbiosStructure& s, ProcessorInformation& 
     return true;
 }
 
-} // namespace Firmware
+} // namespace Kernel::Firmware

@@ -272,13 +272,23 @@ def main():
             out = serial.command("cat /disk0/USER.TXT\r")
             check("first line\nsecond line\n" in out, "the file a program wrote", out)
 
+            # Threads: several in one program; the end of main or a fault ends them all
+            out = serial.command("run /disk0/BIN/THREADS.ELF\r")
+            check("threads: all as expected" in out and "exited with 0]" in out, "threads in a program", out)
+            out = serial.command("run /disk0/BIN/THREXIT.ELF main\r")
+            check("main returns" in out and "exited with 3]" in out, "main's end ends the other threads", out)
+            out = serial.command("run /disk0/BIN/OVERFLOW.ELF\r")
+            check("stack overflow: thread 1" in out and "exited with 142]" in out, "a thread's stack overflow", out)
+            out = serial.command("ps\r")
+            check("kernel" in out and "threads" in out and "pid" in out, "ps lists the processes", out)
+
             # The fault report resolves to the program's source line (scripts/symbolize.sh)
             if user_dir:
                 log.flush()
                 symbols = subprocess.run([os.path.join(os.path.dirname(__file__), "symbolize.sh"),
                                           os.path.join(user_dir, "fault.elf"), log_path],
                                          capture_output=True, text=True).stdout
-                check("main at" in symbols and "fault.c:" in symbols, "symbolize.sh on a user program", symbols)
+                check("main at" in symbols and "fault.cpp:" in symbols, "symbolize.sh on a user program", symbols)
 
             out = serial.command("nonsense\r")
             check("unknown command" in out, "unknown command", out)

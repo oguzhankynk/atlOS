@@ -72,6 +72,8 @@
 #include <tests/crashtest.hpp>
 #include <tests/selftest.hpp>
 
+namespace Kernel {
+
 // Objects owned by kernelMain, the composition root. They are constructed
 // explicitly below, in dependency order, and handed to their users by
 // reference; nothing else reaches them through a global.
@@ -80,7 +82,7 @@ static Cxx::Uninitialized<Drivers::SerialPort> s_serial;
 static Cxx::Uninitialized<Memory::PhysicalMemoryManager> s_pmm;
 static Cxx::Uninitialized<Memory::AddressSpace> s_kernelSpace;
 static Cxx::Uninitialized<Memory::AddressSpacePages> s_heapPages;
-static Cxx::Uninitialized<Memory::Heap> s_heap;
+static Cxx::Uninitialized<Common::Heap> s_heap;
 static Cxx::Uninitialized<Firmware::AcpiTables> s_acpi;
 static Firmware::MadtInfo s_madt;
 static Cxx::Uninitialized<Firmware::SmbiosTables> s_smbios;
@@ -176,7 +178,7 @@ extern "C" void kernelMain(uint64_t mbInfo, uint32_t mbMagic)
 
     // kmalloc and new: a heap on the kernel address space's 2 MB pages
     Memory::AddressSpacePages& heapPages = s_heapPages.construct(kernelSpace);
-    Memory::Heap& heap = s_heap.construct(heapPages);
+    Common::Heap& heap = s_heap.construct(heapPages);
     Memory::setKernelHeap(heap, kernelSpace);
 
     // Disks: ATA PIO polls, it needs neither interrupts nor the scheduler
@@ -255,3 +257,5 @@ extern "C" void kernelMain(uint64_t mbInfo, uint32_t mbMagic)
         serial.isPresent() ? &serial : nullptr };
     s_shell.construct(input, s_context).run();
 }
+
+} // namespace Kernel

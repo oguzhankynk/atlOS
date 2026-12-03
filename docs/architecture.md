@@ -21,7 +21,7 @@
    5. constructs the `Memory::PhysicalMemoryManager`, fills it from the
       multiboot memory map (`Memory::populateFromMultiboot`, reserves the
       kernel image), constructs the `Memory::AddressSpace` on top, and the
-      kernel's `Memory::Heap` on its pages, bound to `kmalloc` and `new`
+      kernel's `Common::Heap` on its pages, bound to `kmalloc` and `new`
       (see [kernel/mm/README.md](../kernel/mm/README.md))
    6. constructs the `Fs::Vfs` and mounts the FAT16 partitions of the ATA
       disks (`Fs::mountAtaDisks`, see [`kernel/fs/README.md`](../kernel/fs/README.md))
@@ -95,8 +95,9 @@ only IRQ 0 (PIT, scheduler tick) is enabled.
 
 - Each subsystem is a directory under `kernel/` with headers next to their
   sources; includes are relative to `kernel/` (`#include <sched/thread.hpp>`).
-- File names are lower case. Code lives in a namespace per subsystem
-  (`Memory::PhysicalMemory`, `Scheduler`, `Threading`, `PIC`, ...); naming,
+- File names are lower case. Kernel code lives in `Kernel::`, with a
+  namespace per subsystem inside it (`Kernel::Memory`, `Kernel::Threading`,
+  `Kernel::Drivers`, ...); naming,
   formatting and the design direction are in [style.md](style.md).
 - `libc/` is the freestanding C library (`libk`) that the kernel links; its
   public headers are in `libc/include`.

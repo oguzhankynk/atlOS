@@ -1,6 +1,6 @@
 #pragma once
 
-namespace Utils {
+namespace Kernel::Utils {
 template <typename T>
 static inline T max(const T& a, const T& b)
 {

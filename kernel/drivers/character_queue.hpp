@@ -12,7 +12,7 @@
 #include <drivers/character_source.hpp>
 #include <sync/semaphore.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 /**
  * @brief A ring buffer of characters plus a semaphore that counts them:
@@ -53,4 +53,4 @@ private:
     Sync::Semaphore m_available; // one unit per character in the buffer
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

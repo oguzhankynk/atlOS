@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-namespace Firmware {
+namespace Kernel::Firmware {
 
 class SmbiosStructure;
 
@@ -36,4 +36,4 @@ bool decodeMemoryDevice(const SmbiosStructure& structure, MemoryDevice& info);
 /// "DDR4", "DRAM", ...; "" for a type atlOS does not know
 const char* smbiosMemoryTypeName(uint8_t memoryType);
 
-} // namespace Firmware
+} // namespace Kernel::Firmware

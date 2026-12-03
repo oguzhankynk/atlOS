@@ -19,6 +19,17 @@ SECTIONS
     . = ALIGN(0x200000) + (. & (0x200000 - 1));
 
     .data : { *(.data .data.*) }
+
+    /* The global constructors, called by atlos_start before main. This
+       cross compiler puts them in .ctors; others use .init_array: both */
+    .init_array : {
+        __init_array_start = .;
+        KEEP(*(.ctors))
+        KEEP(*(.ctors.*))
+        KEEP(*(SORT_BY_INIT_PRIORITY(.init_array.*)))
+        KEEP(*(.init_array))
+        __init_array_end = .;
+    }
     .bss : { *(.bss .bss.*) *(COMMON) }
 
     /DISCARD/ : { *(.comment) *(.eh_frame) *(.note.*) }

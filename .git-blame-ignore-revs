@@ -12,3 +12,6 @@ d55c5f5a2a19448ef33dc666feff8d2284d3da68
 
 # Rename public data members to camelCase
 cba444989de030372a087fd125b350816e17359f
+
+# Kernel code in namespace Kernel::, the shared heap in Common::
+1f9a8a3a7eb778b1e3d6666a3ed54c8e62f948b4

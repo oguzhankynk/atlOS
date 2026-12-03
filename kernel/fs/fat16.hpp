@@ -18,7 +18,7 @@
 #include <drivers/disk/block_device.hpp>
 #include <fs/file_system.hpp>
 
-namespace Fs {
+namespace Kernel::Fs {
 
 class Fat16 final : public FileSystem {
 public:
@@ -138,4 +138,4 @@ private:
     uint8_t m_sector[Drivers::BlockDevice::sectorSize] {}; // scratch for data sectors
 };
 
-} // namespace Fs
+} // namespace Kernel::Fs

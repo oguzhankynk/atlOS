@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 
-namespace Memory {
+namespace Kernel::Memory {
 /**
  * @brief Size of a single memory page.
  *

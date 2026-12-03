@@ -8,7 +8,7 @@
 
 #include <sync/interrupt_guard.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 CharacterQueue::CharacterQueue()
     : m_available(0, capacity)
@@ -63,4 +63,4 @@ bool CharacterQueue::tryRead(char& c)
     return true;
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

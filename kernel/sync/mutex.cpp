@@ -9,7 +9,7 @@
 #include <core/panic.hpp>
 #include <sched/scheduler.hpp>
 
-namespace Sync {
+namespace Kernel::Sync {
 
 // No InterruptGuard here: interrupt handlers never touch a mutex, and between
 // threads nothing can happen in the middle without a yield.
@@ -52,4 +52,4 @@ bool Mutex::isOwnedByCurrent() const
     return m_owner == &Threading::currentTask();
 }
 
-} // namespace Sync
+} // namespace Kernel::Sync

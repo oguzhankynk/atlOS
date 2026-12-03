@@ -9,7 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 
-namespace Shell {
+namespace Kernel::Shell {
 
 static constexpr char ctrlC = 3;
 static constexpr char escape = 0x1B;
@@ -113,4 +113,4 @@ LineEditor::Result LineEditor::feed(char c)
     }
 }
 
-} // namespace Shell
+} // namespace Kernel::Shell

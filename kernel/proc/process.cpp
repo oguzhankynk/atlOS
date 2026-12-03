@@ -13,14 +13,15 @@
 #include <drivers/character_source.hpp>
 #include <fs/vfs.hpp>
 #include <mm/heap.hpp>
+#include <mm/pmm.hpp>
 #include <mm/vmm.hpp>
 #include <proc/elf.hpp>
 #include <sched/scheduler.hpp>
 #include <sched/thread.hpp>
 
-extern "C" [[noreturn]] void enterUserMode(uint64_t rip, uint64_t rsp);
+extern "C" [[noreturn]] void enterUserMode(uint64_t rip, uint64_t rsp, uint64_t rdi, uint64_t rsi);
 
-namespace Process {
+namespace Kernel::Process {
 
 using Memory::AddressSpace;
 
@@ -52,6 +53,11 @@ Runtime::Runtime(Memory::PhysicalMemoryManager& pmm, Memory::AddressSpace& kerne
     , m_vfs(vfs)
     , m_input(input)
 {
+    // Process 0: the kernel. Its threads are the kernel threads; it has no
+    // records of them, the scheduler does
+    m_kernelProcess.pid = 0;
+    strncpy(m_kernelProcess.name, "kernel", sizeof(m_kernelProcess.name) - 1);
+    m_kernelProcess.space = &kernelSpace;
 }
 
 // ------------------------------------------------------------
@@ -183,13 +189,13 @@ bool Runtime::pushArguments(Process& process, int argc, const char* const* argv)
     stack[2 + argc] = 0; // envp[0]
 
     const uint64_t auxv[2 * auxvEntries] = {
-        AuxPageSize,
+        Abi::AuxPageSize,
         Memory::pageSize2Mb, //
-        AuxHeapBase,
+        Abi::AuxHeapBase,
         process.heapBase, //
-        AuxHeapSize,
+        Abi::AuxHeapSize,
         process.heapSize, //
-        AuxNull,
+        Abi::AuxNull,
         0,
     };
     for (uint64_t i = 0; i < 2 * auxvEntries; i++)
@@ -197,6 +203,15 @@ bool Runtime::pushArguments(Process& process, int argc, const char* const* argv)
 
     process.stackPointer = rsp;
     return true;
+}
+
+Abi::ProcessId Runtime::freePid() const
+{
+    // The lowest number no living (or not yet freed) program has; 0 is the kernel
+    for (Abi::ProcessId pid = 1;; pid++) {
+        if (!find(pid))
+            return pid;
+    }
 }
 
 int Runtime::spawn(const char* path, int argc, const char* const* argv, uint64_t heapSize)
@@ -212,7 +227,8 @@ int Runtime::spawn(const char* path, int argc, const char* const* argv, uint64_t
     }
 
     auto* process = new Process {};
-    process->pid = m_nextPid++;
+    process->pid = freePid();
+    process->runtime = this;
     // The name is the last path component
     const char* name = path;
     for (const char* c = path; *c; c++) {
@@ -228,36 +244,83 @@ int Runtime::spawn(const char* path, int argc, const char* const* argv, uint64_t
         return -1;
     }
 
-    // A kernel thread whose first act is to drop to ring 3. It runs on the
-    // program's tables (cr3) and shows the program's name in "tasks"
-    Threading::Scheduler& scheduler = Threading::currentScheduler();
-    process->thread = new Threading::Thread(scheduler, m_kernelSpace, threadEntry, false);
-    Threading::TCB& tcb = process->thread->getTCB();
-    tcb.regs.cr3 = process->space->pml4Physical();
-    tcb.owner = process;
-    tcb.name = process->name;
-    scheduler.addTask(*process->thread);
+    // The main thread: number 0, the stack load mapped, started at the ELF entry
+    process->stackPages = 1;
+    process->mainThread = createThread(*process, 0, process->entry, process->stackPointer, 0, 0);
 
     m_processes[m_count++] = process;
     return (int)process->pid;
 }
 
-void Runtime::threadEntry()
+// A kernel thread whose first act is to drop to ring 3. It runs on the
+// program's tables (cr3) and shows the program's name in "tasks"
+UserThread* Runtime::createThread(Process& process, uint32_t stackSlot, uint64_t entry, uint64_t stackPointer,
+    uint64_t argument0, uint64_t argument1)
 {
-    auto* process = static_cast<Process*>(Threading::currentTask().owner);
-    enterUserMode(process->entry, process->stackPointer);
+    auto* thread = new UserThread {};
+    thread->process = &process;
+    thread->number = process.nextThreadNumber++;
+    thread->stackSlot = stackSlot;
+    thread->entry = entry;
+    thread->stackPointer = stackPointer;
+    thread->arguments[0] = argument0;
+    thread->arguments[1] = argument1;
+
+    Threading::Scheduler& scheduler = Threading::currentScheduler();
+    thread->thread = new Threading::Thread(scheduler, m_kernelSpace, threadEntry, thread, false);
+    Threading::TCB& tcb = thread->thread->getTCB();
+    tcb.regs.cr3 = process.space->pml4Physical();
+    tcb.owner = &process;
+    tcb.name = process.name;
+    tcb.id = Abi::makeThreadId(process.pid, thread->number);
+
+    process.threads.pushBack(*thread);
+    process.threadCount++;
+    scheduler.addTask(*thread->thread);
+    return thread;
+}
+
+int64_t Runtime::threadEntry(void* userThread)
+{
+    auto* thread = static_cast<UserThread*>(userThread);
+
+    // Started after the process began to die: it never reaches ring 3
+    if (thread->process->dying)
+        thread->process->runtime->endCurrentThread(*thread->process, thread->process->exitCode);
+
+    enterUserMode(thread->entry, thread->stackPointer, thread->arguments[0], thread->arguments[1]);
+}
+
+// The record of an ended thread: its kernel thread (TCB, kernel stack) and
+// its user stack page go back. Not for the main thread: its stack goes with
+// the address space
+void Runtime::freeThread(Process& process, UserThread& thread)
+{
+    process.threads.remove(thread);
+    delete thread.thread;
+    if (thread.stackSlot != 0) {
+        process.space->freeAt(mainStackPage - thread.stackSlot * stackSlotSize, 1);
+        process.stackPages--;
+    }
+    delete &thread;
 }
 
 void Runtime::reap()
 {
-    // A program's thread can not free its own stack: the next caller does
+    // A program's threads can not free their own stacks: the next caller does
     for (uint32_t i = 0; i < m_count;) {
         Process* process = m_processes[i];
-        if (!process->exited || process->thread->getTCB().state != Threading::ThreadState::Terminated) {
+        bool allEnded = process->exited;
+        for (UserThread* t = process->threads.first(); t && allEnded; t = process->threads.next(*t))
+            allEnded = t->thread->getTCB().state == Threading::ThreadState::Terminated;
+        if (!allEnded) {
             i++;
             continue;
         }
-        delete process->thread;
+        while (UserThread* thread = process->threads.popFront()) {
+            delete thread->thread;
+            delete thread;
+        }
         delete process->space;
         delete process;
         m_processes[i] = m_processes[--m_count];
@@ -275,12 +338,10 @@ int64_t Runtime::wait(uint32_t pid)
     if (!process)
         return -1;
 
-    // exitCurrent gives it, then ends the thread: by the time this one runs
-    // again the program's thread has left the queue and can be freed
+    // The last thread gives it, then ends: by the time this one runs again
+    // every thread of the program has left the queue and can be freed
     process->done.take();
     int64_t code = process->exitCode;
-    while (process->thread->getTCB().state != Threading::ThreadState::Terminated)
-        Threading::yield();
     reap();
     return code;
 }
@@ -290,13 +351,141 @@ Process* Runtime::current()
     return static_cast<Process*>(Threading::currentTask().owner);
 }
 
-const Process* Runtime::find(uint32_t pid) const
+UserThread* Runtime::currentThread(Process& process)
 {
+    Threading::TCB& self = Threading::currentTask();
+    for (UserThread* thread = process.threads.first(); thread; thread = process.threads.next(*thread)) {
+        if (&thread->thread->getTCB() == &self)
+            return thread;
+    }
+    kernelPanic("Process: the running thread is not one of its process");
+}
+
+const Process* Runtime::find(Abi::ProcessId pid) const
+{
+    if (pid == 0)
+        return &m_kernelProcess;
     for (uint32_t i = 0; i < m_count; i++) {
         if (m_processes[i]->pid == pid)
             return m_processes[i];
     }
     return nullptr;
+}
+
+const UserThread* Runtime::stackOverflowAt(const Process& process, uint64_t address) const
+{
+    for (const UserThread* thread = process.threads.first(); thread; thread = process.threads.next(*thread)) {
+        // The guard: the unmapped 2 MB just below the thread's stack page; a
+        // stack grows down, so that is where one that runs over lands
+        uint64_t guard = mainStackPage - thread->stackSlot * stackSlotSize - Memory::pageSize2Mb;
+        if (address >= guard && address < guard + Memory::pageSize2Mb)
+            return thread;
+    }
+    return nullptr;
+}
+
+// ------------------------------------------------------------
+// Threads
+// ------------------------------------------------------------
+
+int64_t Runtime::startThread(Process& process, uint64_t trampoline, uint64_t entry, uint64_t arg)
+{
+    // The program's own code: anything else would fault in ring 3 anyway
+    if (trampoline < Memory::userBase || trampoline >= Memory::userEnd)
+        return Abi::ErrorFault;
+
+    // Two 2 MB blocks: the user stack and the kernel stack (the kernel heap
+    // may need one more for the records). The kernel stack's allocation
+    // would panic when out of memory, so the check comes first
+    if (m_pmm.freeBlockCount() < 3)
+        return Abi::ErrorNoMemory;
+
+    // The lowest stack slot no thread record holds
+    uint32_t slot = 1;
+    for (bool taken = true; taken; slot += taken) {
+        taken = false;
+        for (UserThread* t = process.threads.first(); t && !taken; t = process.threads.next(*t))
+            taken = t->stackSlot == slot;
+    }
+    uint64_t stackPage = mainStackPage - slot * stackSlotSize;
+    if (!process.space->allocateAt(stackPage, 1, AddressSpace::User | AddressSpace::Writable))
+        return Abi::ErrorNoMemory;
+    process.stackPages++;
+
+    // It starts in trampoline(entry, arg) as if called: rsp + 8 is 16 byte
+    // aligned, the return address at rsp is 0 (the page is zeroed). The
+    // trampoline never returns: it passes what entry returns to exitThread
+    uint64_t rsp = stackPage + Memory::pageSize2Mb - 8;
+    UserThread* thread = createThread(process, slot, trampoline, rsp, entry, arg);
+    return (int64_t)thread->thread->id();
+}
+
+int64_t Runtime::waitThread(Process& process, Abi::ThreadId tid)
+{
+    UserThread* self = currentThread(process);
+    UserThread* target = nullptr;
+    if (Abi::processOf(tid) == process.pid) {
+        for (UserThread* t = process.threads.first(); t; t = process.threads.next(*t)) {
+            if (t->number == Abi::numberOf(tid))
+                target = t;
+        }
+    }
+    if (!target)
+        return Abi::ErrorNoProcess;
+    if (target == self)
+        return Abi::ErrorDeadlock;
+    // The main thread's end is the process's end; a second waiter would find the record gone
+    if (target == process.mainThread || target->waitedFor)
+        return Abi::ErrorInvalid;
+
+    target->waitedFor = true;
+    int64_t code = target->thread->wait();
+
+    // Woken because the process is dying: end here, the record goes with the process
+    if (process.dying)
+        endCurrentThread(process, process.exitCode);
+
+    freeThread(process, *target);
+    return code;
+}
+
+// The process ends: every thread ends when it next returns to ring 3 or
+// starts. A sleeping thread is woken at once to end; a thread waiting for
+// the keyboard ends at the next key, one waiting for another thread when
+// that one ends (there is no cancellable wait yet, see README.md)
+void Runtime::startDying(Process& process, int64_t code)
+{
+    if (process.dying)
+        return;
+    process.dying = true;
+    process.exitCode = code;
+    for (UserThread* t = process.threads.first(); t; t = process.threads.next(*t)) {
+        Threading::TCB& tcb = t->thread->getTCB();
+        if (tcb.state == Threading::ThreadState::Sleeping)
+            tcb.wakeTick = 0;
+    }
+}
+
+void Runtime::endCurrentThread(Process& process, int64_t code)
+{
+    UserThread* self = currentThread(process);
+
+    // The main thread's end is the process's end
+    if (self == process.mainThread)
+        startDying(process, code);
+
+    process.threadCount--;
+    if (process.threadCount == 0) {
+        process.exited = true;
+        printf("[pid %u %s exited with %ld]\n", process.pid, process.name, process.exitCode);
+        process.done.give();
+    }
+
+    // Back to the kernel's tables: the program's may be freed before this
+    // thread is switched away from for the last time
+    m_kernelSpace.activate();
+    self->thread->getTCB().regs.cr3 = m_kernelSpace.pml4Physical();
+    Threading::exitThread(code);
 }
 
 // ------------------------------------------------------------
@@ -309,12 +498,12 @@ static int64_t copyPath(Process& process, uint64_t address, char* path)
 {
     for (uint32_t i = 0; i < OpenFile::maxPath; i++) {
         if (!process.space->isUserAccessible(address + i, 1, false))
-            return ErrorFault;
+            return Abi::ErrorFault;
         path[i] = reinterpret_cast<const char*>(address)[i];
         if (path[i] == '\0')
             return 0;
     }
-    return ErrorNameTooLong;
+    return Abi::ErrorNameTooLong;
 }
 
 OpenFile* Runtime::openFile(Process& process, uint64_t fd)
@@ -328,11 +517,11 @@ OpenFile* Runtime::openFile(Process& process, uint64_t fd)
 int64_t Runtime::write(Process& process, uint64_t fd, uint64_t buffer, uint64_t size)
 {
     if (size > maxTransferSize)
-        return ErrorInvalid;
+        return Abi::ErrorInvalid;
 
     // The program may hand any address: only its own user pages are read
     if (!process.space->isUserAccessible(buffer, size, false))
-        return ErrorFault;
+        return Abi::ErrorFault;
 
     // 1 (standard output) and 2 (standard error): the screen
     if (fd == 1 || fd == 2) {
@@ -342,14 +531,14 @@ int64_t Runtime::write(Process& process, uint64_t fd, uint64_t buffer, uint64_t 
 
     OpenFile* file = openFile(process, fd);
     if (!file || !file->writable)
-        return ErrorBadFile;
+        return Abi::ErrorBadFile;
     if (file->append) {
         Fs::FileInfo info;
         file->offset = m_vfs.stat(file->path, info) ? info.size : 0;
     }
     int64_t written = m_vfs.write(file->path, file->offset, reinterpret_cast<const void*>(buffer), size);
     if (written < 0)
-        return ErrorIo;
+        return Abi::ErrorIo;
     file->offset += (uint64_t)written;
     return written;
 }
@@ -363,7 +552,7 @@ int64_t Runtime::readConsole(char* buffer, uint64_t size)
     do {
         if (c == controlC) {
             printf("^C\n");
-            exitCurrent(128 + 2); // like a shell's 128 + SIGINT
+            exitProcess(128 + 2); // like a shell's 128 + SIGINT
         }
         buffer[count++] = c == '\r' ? '\n' : c;
     } while (count < size && m_input.tryRead(c));
@@ -373,9 +562,9 @@ int64_t Runtime::readConsole(char* buffer, uint64_t size)
 int64_t Runtime::read(Process& process, uint64_t fd, uint64_t buffer, uint64_t size)
 {
     if (size > maxTransferSize)
-        return ErrorInvalid;
+        return Abi::ErrorInvalid;
     if (!process.space->isUserAccessible(buffer, size, true))
-        return ErrorFault;
+        return Abi::ErrorFault;
     if (size == 0)
         return 0;
 
@@ -385,19 +574,19 @@ int64_t Runtime::read(Process& process, uint64_t fd, uint64_t buffer, uint64_t s
 
     OpenFile* file = openFile(process, fd);
     if (!file || !file->readable)
-        return ErrorBadFile;
+        return Abi::ErrorBadFile;
     int64_t count = m_vfs.read(file->path, file->offset, reinterpret_cast<void*>(buffer), size);
     if (count < 0)
-        return ErrorIo;
+        return Abi::ErrorIo;
     file->offset += (uint64_t)count;
     return count;
 }
 
 int64_t Runtime::open(Process& process, uint64_t pathAddress, uint64_t flags)
 {
-    uint64_t mode = flags & OpenAccessMode;
-    if (mode == OpenAccessMode)
-        return ErrorInvalid;
+    uint64_t mode = flags & Abi::OpenAccessMode;
+    if (mode == Abi::OpenAccessMode)
+        return Abi::ErrorInvalid;
 
     char path[OpenFile::maxPath];
     int64_t copied = copyPath(process, pathAddress, path);
@@ -405,7 +594,7 @@ int64_t Runtime::open(Process& process, uint64_t pathAddress, uint64_t flags)
         return copied;
     // A program has no current directory: paths start at the root
     if (path[0] != '/')
-        return ErrorNoEntry;
+        return Abi::ErrorNoEntry;
 
     OpenFile* file = nullptr;
     for (OpenFile& slot : process.files) {
@@ -415,27 +604,28 @@ int64_t Runtime::open(Process& process, uint64_t pathAddress, uint64_t flags)
         }
     }
     if (!file)
-        return ErrorTooManyFiles;
+        return Abi::ErrorTooManyFiles;
 
-    bool writable = mode != OpenReadOnly;
+    bool writable = mode != Abi::OpenReadOnly;
     Fs::FileInfo info;
     bool exists = m_vfs.stat(path, info);
     if (exists && info.isDirectory)
-        return ErrorIsDirectory;
-    if (!exists && !(flags & OpenCreate))
-        return ErrorNoEntry;
+        return Abi::ErrorIsDirectory;
+    if (!exists && !(flags & Abi::OpenCreate))
+        return Abi::ErrorNoEntry;
 
     // There is no truncate: an emptied file is removed and created again
-    if (exists && writable && (flags & OpenTruncate) && !m_vfs.remove(path))
-        return ErrorIo;
-    if ((!exists || (writable && (flags & OpenTruncate))) && !m_vfs.create(path))
-        return ErrorNoEntry; // most likely the directory does not exist
+    if (exists && writable && (flags & Abi::OpenTruncate) && !m_vfs.remove(path))
+        return Abi::ErrorIo;
+    if ((!exists || (writable && (flags & Abi::OpenTruncate))) && !m_vfs.create(path))
+        return Abi::ErrorNoEntry; // most likely the directory does not exist
 
     *file = OpenFile {};
     file->used = true;
-    file->readable = mode != OpenWriteOnly;
+    process.openFileCount++;
+    file->readable = mode != Abi::OpenWriteOnly;
     file->writable = writable;
-    file->append = writable && (flags & OpenAppend);
+    file->append = writable && (flags & Abi::OpenAppend);
     strncpy(file->path, path, sizeof(file->path) - 1);
     return Process::firstFileDescriptor + (file - process.files);
 }
@@ -444,8 +634,9 @@ int64_t Runtime::close(Process& process, uint64_t fd)
 {
     OpenFile* file = openFile(process, fd);
     if (!file)
-        return ErrorBadFile;
+        return Abi::ErrorBadFile;
     file->used = false;
+    process.openFileCount--;
     return 0;
 }
 
@@ -456,56 +647,64 @@ void Runtime::systemCall(InterruptFrame& frame)
         kernelPanic("int 0x80 from a kernel thread");
 
     switch (frame.rax) {
-    case SysExit:
-        exitCurrent((int64_t)frame.rdi);
-    case SysWrite:
+    case Abi::SysExitProcess:
+        exitProcess((int64_t)frame.rdi);
+    case Abi::SysWrite:
         frame.rax = (uint64_t)write(*process, frame.rdi, frame.rsi, frame.rdx);
-        return;
-    case SysRead:
+        break;
+    case Abi::SysRead:
         frame.rax = (uint64_t)read(*process, frame.rdi, frame.rsi, frame.rdx);
-        return;
-    case SysOpen:
+        break;
+    case Abi::SysOpen:
         frame.rax = (uint64_t)open(*process, frame.rdi, frame.rsi);
-        return;
-    case SysClose:
+        break;
+    case Abi::SysClose:
         frame.rax = (uint64_t)close(*process, frame.rdi);
-        return;
-    case SysYield:
+        break;
+    case Abi::SysYield:
         Threading::yield();
         frame.rax = 0;
-        return;
-    case SysSleep:
+        break;
+    case Abi::SysSleep:
         Threading::sleep(frame.rdi);
         frame.rax = 0;
-        return;
-    case SysGetPid:
+        break;
+    case Abi::SysCurrentProcess:
         frame.rax = process->pid;
-        return;
-    case SysUptime:
+        break;
+    case Abi::SysUptime:
         frame.rax = Threading::currentScheduler().ticks();
-        return;
+        break;
+    case Abi::SysStartThread:
+        frame.rax = (uint64_t)startThread(*process, frame.rdi, frame.rsi, frame.rdx);
+        break;
+    case Abi::SysExitThread:
+        endCurrentThread(*process, (int64_t)frame.rdi);
+    case Abi::SysWaitThread:
+        frame.rax = (uint64_t)waitThread(*process, frame.rdi);
+        break;
+    case Abi::SysCurrentThread:
+        frame.rax = Threading::currentThread();
+        break;
     default:
-        frame.rax = (uint64_t)ErrorNoSystemCall;
-        return;
+        frame.rax = (uint64_t)Abi::ErrorNoSystemCall;
+        break;
     }
+
+    // Back to ring 3 only while the process lives: a call that waited may
+    // return after another thread ended the process
+    if (process->dying)
+        endCurrentThread(*process, process->exitCode);
 }
 
-void Runtime::exitCurrent(int64_t code)
+void Runtime::exitProcess(int64_t code)
 {
     Process* process = current();
     if (!process)
-        kernelPanic("exit from a kernel thread");
+        kernelPanic("exitProcess from a kernel thread");
 
-    process->exited = true;
-    process->exitCode = code;
-    printf("[pid %u %s exited with %ld]\n", process->pid, process->name, code);
-    process->done.give();
-
-    // Back to the kernel's tables: the program's may be freed before this
-    // thread is switched away from for the last time
-    m_kernelSpace.activate();
-    process->thread->getTCB().regs.cr3 = m_kernelSpace.pml4Physical();
-    Threading::exitThread();
+    startDying(*process, code);
+    endCurrentThread(*process, code);
 }
 
-} // namespace Process
+} // namespace Kernel::Process

@@ -12,7 +12,7 @@
 
 #include <string.h>
 
-namespace Fs {
+namespace Kernel::Fs {
 
 using Drivers::BlockDevice;
 
@@ -828,4 +828,4 @@ bool Fat16::removeDirectory(const char* path)
     return writeEntry(node.slot, entry) && freeChain(node.firstCluster);
 }
 
-} // namespace Fs
+} // namespace Kernel::Fs

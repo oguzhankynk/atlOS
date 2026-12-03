@@ -10,7 +10,7 @@
 
 #include <firmware/smbios/smbios.hpp>
 
-namespace Firmware {
+namespace Kernel::Firmware {
 
 bool decodeSystemInformation(const SmbiosStructure& s, SystemInformation& info)
 {
@@ -31,4 +31,4 @@ bool decodeSystemInformation(const SmbiosStructure& s, SystemInformation& info)
     return true;
 }
 
-} // namespace Firmware
+} // namespace Kernel::Firmware

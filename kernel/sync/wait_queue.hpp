@@ -11,13 +11,10 @@
 
 #include <sched/scheduler.hpp>
 
-namespace Sync {
+namespace Kernel::Sync {
 
 class WaitQueue {
 public:
-    /// As many waiters as the scheduler has tasks.
-    static constexpr uint32_t capacity = Threading::Scheduler::maxTasks;
-
     WaitQueue() = default;
 
     /// Panics if threads are still waiting: they would never wake up.
@@ -48,14 +45,13 @@ public:
     /// Wake every waiting thread. Safe in an interrupt handler.
     void wakeAll();
 
-    bool isEmpty() const { return !m_count; }
-    uint32_t waiterCount() const { return m_count; }
+    bool isEmpty() const { return m_waiters.isEmpty(); }
+    uint32_t waiterCount() const { return m_waiters.count(); }
 
 private:
-    // Ring buffer: m_waiters[m_head] waits longest
-    Threading::TCB* m_waiters[capacity] {};
-    uint32_t m_head {};
-    uint32_t m_count {};
+    // First in, first out: the first one waits longest. Linked through the
+    // waiters' own TCBs, so a queue holds any number of threads
+    Utils::IntrusiveList<Threading::TCB, &Threading::TCB::waitLink> m_waiters;
 };
 
-} // namespace Sync
+} // namespace Kernel::Sync

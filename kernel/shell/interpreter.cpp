@@ -17,7 +17,7 @@
 #include <proc/process.hpp>
 #include <shell/parser.hpp>
 
-namespace Shell {
+namespace Kernel::Shell {
 
 Interpreter::Interpreter(Drivers::CharacterSource& input, Context& context)
     : m_input(input)
@@ -145,4 +145,4 @@ bool Interpreter::changeDirectory(const char* path)
     return true;
 }
 
-} // namespace Shell
+} // namespace Kernel::Shell

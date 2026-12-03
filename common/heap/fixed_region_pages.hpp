@@ -11,7 +11,7 @@
 #include <heap/page_source.hpp>
 #include <stdint.h>
 
-namespace Memory {
+namespace Common {
 
 class FixedRegionPages final : public PageSource {
 public:
@@ -35,4 +35,4 @@ private:
     uint64_t m_used {}; // bit i: page i is handed out
 };
 
-} // namespace Memory
+} // namespace Common

@@ -28,7 +28,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 class SerialPort final : public CharacterSink {
 public:
@@ -64,4 +64,4 @@ private:
     bool m_present { false };
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

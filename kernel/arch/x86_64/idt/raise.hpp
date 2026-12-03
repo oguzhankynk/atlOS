@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-namespace IDT {
+namespace Kernel::IDT {
 
 /**
  * @brief Execute "int vector" in ring 0.
@@ -28,4 +28,4 @@ constexpr bool hasErrorCode(uint32_t vector)
     return vector == 8 || (vector >= 10 && vector <= 14) || vector == 17 || vector == 21;
 }
 
-} // namespace IDT
+} // namespace Kernel::IDT

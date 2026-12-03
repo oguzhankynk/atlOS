@@ -6,7 +6,7 @@
 
 #include <drivers/scancode.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 // Index = make code. 0x3B..0x44 are F1..F10, 0x45/0x46 Num/Scroll Lock,
 // 0x47..0x53 the keypad (always digits: Num Lock is not tracked).
@@ -140,4 +140,4 @@ bool ScancodeDecoder::feed(uint8_t byte, KeyEvent& event)
     return true;
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

@@ -8,7 +8,7 @@
 
 #include <arch/x86_64/io/ioport.hpp>
 
-namespace Core {
+namespace Kernel::Core {
 
 void halt()
 {
@@ -25,4 +25,4 @@ void haltWithStatus(ExitStatus status)
     halt();
 }
 
-} // namespace Core
+} // namespace Kernel::Core

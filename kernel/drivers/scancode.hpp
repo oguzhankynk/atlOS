@@ -14,7 +14,7 @@
 
 #include <stdint.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 /// @brief Characters for each set 1 make code, without and with Shift.
 struct KeyboardLayout {
@@ -66,4 +66,4 @@ private:
     bool m_capsLock {};
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

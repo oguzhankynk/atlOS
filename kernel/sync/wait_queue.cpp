@@ -11,11 +11,11 @@
 #include <sched/thread.hpp>
 #include <sync/interrupt_guard.hpp>
 
-namespace Sync {
+namespace Kernel::Sync {
 
 WaitQueue::~WaitQueue()
 {
-    if (m_count)
+    if (!m_waiters.isEmpty())
         kernelPanic("WaitQueue: destroyed with waiting threads");
 }
 
@@ -23,12 +23,8 @@ void WaitQueue::wait()
 {
     InterruptGuard guard;
 
-    if (m_count == capacity)
-        kernelPanic("WaitQueue: full");
-
     Threading::TCB& self = Threading::currentTask();
-    m_waiters[(m_head + m_count) % capacity] = &self;
-    m_count++;
+    m_waiters.pushBack(self);
 
     // Interrupts stay off until another thread runs: its saved RFLAGS
     // decide then. They are off again when this thread continues here.
@@ -39,13 +35,9 @@ Threading::TCB* WaitQueue::wakeOne()
 {
     InterruptGuard guard;
 
-    if (!m_count)
+    Threading::TCB* tcb = m_waiters.popFront();
+    if (!tcb)
         return nullptr;
-
-    Threading::TCB* tcb = m_waiters[m_head];
-    m_waiters[m_head] = nullptr;
-    m_head = (m_head + 1) % capacity;
-    m_count--;
 
     tcb->scheduler->unblock(*tcb);
     return tcb;
@@ -59,4 +51,4 @@ void WaitQueue::wakeAll()
     }
 }
 
-} // namespace Sync
+} // namespace Kernel::Sync

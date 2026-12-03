@@ -26,7 +26,7 @@
  * The GDT namespace encapsulates the GDT table and its operations. It provides functions
  * for initializing the GDT, setting entries, and loading the GDT into the CPU.
  */
-namespace GDT {
+namespace Kernel::GDT {
 
 /// @brief Represents a GDT entry.
 struct GDTEntry {

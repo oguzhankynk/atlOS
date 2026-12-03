@@ -14,7 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-namespace Memory {
+namespace Common {
 
 class Heap {
 public:
@@ -80,4 +80,4 @@ private:
     uint64_t m_inUse {};
 };
 
-} // namespace Memory
+} // namespace Common

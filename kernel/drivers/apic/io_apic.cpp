@@ -8,7 +8,7 @@
 
 #include <sync/interrupt_guard.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 // IOREGSEL at offset 0 selects a register, IOWIN at offset 0x10 reads or writes it
 static constexpr uint32_t selectIndex = 0x00 / 4;
@@ -57,4 +57,4 @@ void IoApic::maskAll()
         setRedirection(pin, RedirectionMasked);
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

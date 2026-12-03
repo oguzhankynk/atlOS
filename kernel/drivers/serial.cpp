@@ -26,7 +26,7 @@
 
 #include <arch/x86_64/io/ioport.hpp>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 SerialPort::SerialPort(uint16_t port)
     : m_port(port)
@@ -96,4 +96,4 @@ void SerialPort::onInterrupt(void* port)
         self->m_queue->push(static_cast<char>(IOPort::inportb(self->m_port)));
 }
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

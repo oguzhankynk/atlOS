@@ -46,7 +46,7 @@
 #include <shell/parser.hpp>
 #include <sync/interrupt_guard.hpp>
 
-namespace Shell {
+namespace Kernel::Shell {
 
 using Memory::AddressSpace;
 
@@ -330,7 +330,7 @@ static void cmdMem(Interpreter& shell, int, char**)
         pmm.freeBlockCount() * block / (1024ULL * 1024), pmm.freeBlockCount(),
         pmm.capacity() * block / (1024ULL * 1024 * 1024));
 
-    Memory::Heap::Statistics heap = Memory::kernelHeap().statistics();
+    Common::Heap::Statistics heap = Memory::kernelHeap().statistics();
     printf("heap:     %lu KB in use of %lu KB taken from the address space (%u chunk(s), %u free block(s))\n",
         heap.inUse / 1024, heap.reserved / 1024, heap.chunks, heap.freeBlocks);
 
@@ -1098,14 +1098,16 @@ static const char* stateName(Threading::ThreadState state)
     return "?";
 }
 
-// "HELLO.ELF:1" for a program's thread (name and pid), the TCB's name otherwise
+// The TCB's name: a program's file name for its threads, "t3", "idle", ... for kernel threads
 static void taskName(const Threading::TCB& tcb, char* out, size_t size)
 {
-    const auto* process = static_cast<const Process::Process*>(tcb.owner);
-    if (process)
-        snprintf(out, size, "%s:%u", tcb.name, process->pid);
-    else
-        snprintf(out, size, "%s", tcb.name ? tcb.name : "?");
+    snprintf(out, size, "%s", tcb.name ? tcb.name : "?");
+}
+
+// A thread id as "pid.number": 0.3 is kernel thread 3, 2.0 the main thread of pid 2
+static void threadIdText(Abi::ThreadId id, char* out, size_t size)
+{
+    snprintf(out, size, "%u.%u", Abi::processOf(id), Abi::numberOf(id));
 }
 
 // part of whole in percent, one decimal: " 12.5%"
@@ -1122,9 +1124,10 @@ static void cmdTasks(Interpreter& shell, int, char**)
     uint64_t now = scheduler.ticks();
 
     // The header uses the rows' widths, so the columns line up
-    printf("  %c%-3s %-12s %-9s %-8s %-16s %s\n", ' ', "id", "name", "state", "wakes in", "stack", "rsp");
-    for (uint32_t i = 0; i < scheduler.taskCount(); i++) {
-        const Threading::TCB& tcb = scheduler.task(i);
+    printf("  %c%-6s %-12s %-9s %-8s %-16s %s\n", ' ', "tid", "name", "state", "wakes in", "stack", "rsp");
+    for (const Threading::TCB* task = scheduler.firstTask(); task; task = scheduler.nextTask(*task)) {
+        const Threading::TCB& tcb = *task;
+        bool running = &tcb == &scheduler.current();
 
         char wake[16] = "-";
         if (tcb.state == Threading::ThreadState::Sleeping)
@@ -1139,12 +1142,35 @@ static void cmdTasks(Interpreter& shell, int, char**)
         // A program's thread: rsp is in its kernel stack (it is in a system call or about to start)
         char name[24];
         taskName(tcb, name, sizeof(name));
+        char id[24];
+        threadIdText(tcb.id, id, sizeof(id));
 
-        printf("  %c%-3u %-12s %-9s %-8s %-16s %016lx\n", i == scheduler.currentIndex() ? '*' : ' ', i, name,
-            stateName(tcb.state), wake, stack,
-            i == scheduler.currentIndex() ? (uint64_t)__builtin_frame_address(0) : tcb.regs.rsp);
+        printf("  %c%-6s %-12s %-9s %-8s %-16s %016lx\n", running ? '*' : ' ', id, name, stateName(tcb.state), wake,
+            stack, running ? (uint64_t)__builtin_frame_address(0) : tcb.regs.rsp);
     }
-    printf("  %u task(s), * = running (this shell)\n", scheduler.taskCount());
+    printf("  %u task(s), * = running (this shell); tid = pid.number\n", scheduler.taskCount());
+}
+
+// The processes: 0 (the kernel, its threads are the kernel threads) and the programs
+static void cmdPs(Interpreter& shell, int, char**)
+{
+    Process::Runtime& runtime = shell.context().runtime;
+    Threading::Scheduler& scheduler = Threading::currentScheduler();
+
+    uint32_t kernelThreads = 0;
+    for (const Threading::TCB* task = scheduler.firstTask(); task; task = scheduler.nextTask(*task))
+        kernelThreads += task->owner == nullptr;
+
+    printf("  %-4s %-12s %7s %7s %6s  %s\n", "pid", "name", "threads", "stacks", "files", "state");
+    printf("  %-4u %-12s %7u %7s %6s  %s\n", 0u, runtime.kernelProcess().name, kernelThreads, "-", "-", "running");
+    for (uint32_t i = 0; i < runtime.count(); i++) {
+        const Process::Process& process = runtime.at(i);
+        const char* state = process.exited ? "exited" : process.dying ? "dying"
+                                                                      : "running";
+        printf("  %-4u %-12s %7u %7u %6u  %s\n", process.pid, process.name, process.threadCount, process.stackPages,
+            process.openFileCount, state);
+    }
+    printf("  threads: not yet ended; stacks: 2 MB user stack pages (one per thread not yet waited for)\n");
 }
 
 // A task's counters at one moment
@@ -1154,12 +1180,17 @@ struct TaskSample {
     uint64_t runs;
 };
 
-// The scheduler's counters at one moment
+// The scheduler's counters at one moment; tasks has count entries (new[])
 struct SchedulerSample {
-    uint64_t ticks;
-    uint64_t switches;
-    uint32_t count;
-    TaskSample tasks[Threading::Scheduler::maxTasks];
+    uint64_t ticks {};
+    uint64_t switches {};
+    uint32_t count {};
+    TaskSample* tasks {};
+
+    SchedulerSample() = default;
+    SchedulerSample(const SchedulerSample&) = delete;
+    SchedulerSample& operator=(const SchedulerSample&) = delete;
+    ~SchedulerSample() { delete[] tasks; }
 
     // A task's counters, zero if it was not queued then
     TaskSample find(const Threading::TCB& tcb) const
@@ -1176,14 +1207,17 @@ struct SchedulerSample {
 // count in the clock and not in a task (or the other way round)
 static void takeSample(const Threading::Scheduler& scheduler, SchedulerSample& sample)
 {
+    // The list can not change until the loop is done: nothing here yields,
+    // and no interrupt handler adds or removes a task
+    delete[] sample.tasks;
+    sample.tasks = new TaskSample[scheduler.taskCount()];
+
     Sync::InterruptGuard guard;
     sample.ticks = scheduler.ticks();
     sample.switches = scheduler.switchCount();
-    sample.count = scheduler.taskCount();
-    for (uint32_t i = 0; i < sample.count; i++) {
-        const Threading::TCB& tcb = scheduler.task(i);
-        sample.tasks[i] = { &tcb, tcb.cpuTicks, tcb.runs };
-    }
+    sample.count = 0;
+    for (const Threading::TCB* tcb = scheduler.firstTask(); tcb; tcb = scheduler.nextTask(*tcb))
+        sample.tasks[sample.count++] = { tcb, tcb->cpuTicks, tcb->runs };
 }
 
 // One line per task: what it got from "from" to "to" (from empty: since it was queued)
@@ -1191,7 +1225,7 @@ static void printCpuTime(const Threading::Scheduler& scheduler, const SchedulerS
     const SchedulerSample& to)
 {
     uint64_t window = to.ticks - from.ticks;
-    printf("  %c%-3s %-12s %-9s %8s %6s %8s\n", ' ', "id", "name", "state", "cpu ms", "cpu", "runs");
+    printf("  %c%-6s %-12s %-9s %8s %6s %8s\n", ' ', "tid", "name", "state", "cpu ms", "cpu", "runs");
     for (uint32_t i = 0; i < to.count; i++) {
         const TaskSample& now = to.tasks[i];
         TaskSample before = from.find(*now.tcb);
@@ -1199,7 +1233,9 @@ static void printCpuTime(const Threading::Scheduler& scheduler, const SchedulerS
 
         char name[24];
         taskName(*now.tcb, name, sizeof(name));
-        printf("  %c%-3u %-12s %-9s %8lu ", i == scheduler.currentIndex() ? '*' : ' ', i, name,
+        char id[24];
+        threadIdText(now.tcb->id, id, sizeof(id));
+        printf("  %c%-6s %-12s %-9s %8lu ", now.tcb == &scheduler.current() ? '*' : ' ', id, name,
             stateName(now.tcb->state), cpu);
         printShare(cpu, window);
         printf(" %8lu\n", now.runs - before.runs);
@@ -1649,8 +1685,8 @@ static const Command s_commands[] = {
     { "memory", "md", "md addr [len]", "memory dump (hex and text), len up to 4096", cmdMd },
     { "memory", "mw", "mw addr value [1|2|4|8]", "write a value of 1 (default) to 8 bytes", cmdMw },
     { "memory", "vmmap", "vmmap", "the page table mappings", cmdVmmap },
-    { "tasks", "tasks", "tasks", "the scheduler's tasks: name, state, stack", cmdTasks },
-    { "tasks", "ps", "ps", "the same as tasks", cmdTasks },
+    { "tasks", "tasks", "tasks", "the scheduler's threads: id, name, state, stack", cmdTasks },
+    { "tasks", "ps", "ps", "the processes: threads, stacks, open files", cmdPs },
     { "tasks", "sched", "sched", "CPU time of each task and context switches since boot", cmdSched },
     { "tasks", "top", "top [ms]", "CPU time of each task during the next ms (default 1000)", cmdTop },
     { "tasks", "run", "run [-heap MB] program.elf [args]", "run a user program (ring 3) until it exits; heap 2 MB by default", cmdRun },
@@ -1681,4 +1717,4 @@ const Command* commands()
     return s_commands;
 }
 
-} // namespace Shell
+} // namespace Kernel::Shell

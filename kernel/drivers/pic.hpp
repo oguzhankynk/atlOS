@@ -22,7 +22,7 @@
 #include <drivers/interrupt_controller.hpp>
 #include <stdint.h>
 
-namespace Drivers {
+namespace Kernel::Drivers {
 
 /**
  * @brief The 8259 PIC pair (master and slave) as the system's interrupt controller.
@@ -44,4 +44,4 @@ public:
     void endOfInterrupt(uint32_t vector) override;
 };
 
-} // namespace Drivers
+} // namespace Kernel::Drivers

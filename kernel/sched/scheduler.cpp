@@ -6,9 +6,9 @@
 #include <sched/thread.hpp>
 #include <stdio.h>
 
-extern "C" void switchTask(Threading::Registers* from, Threading::Registers* to);
+extern "C" void switchTask(Kernel::Threading::Registers* from, Kernel::Threading::Registers* to);
 
-namespace Threading {
+namespace Kernel::Threading {
 
 // The task the CPU runs now, see currentTask()
 static TCB* s_currentTask {};
@@ -35,9 +35,17 @@ void sleep(uint64_t ms)
     currentScheduler().sleep(ms);
 }
 
-void exitThread()
+void exitThread(int64_t code)
 {
-    currentScheduler().exit();
+    TCB& self = currentTask();
+    if (!self.thread)
+        kernelPanic("exitThread: a scheduler's boot flow can not exit");
+    self.thread->finish(code);
+}
+
+Abi::ThreadId currentThread()
+{
+    return currentTask().id;
 }
 
 static bool isRunnable(const TCB* tcb)
@@ -55,12 +63,11 @@ Scheduler::Scheduler(Drivers::TickSource& ticks, Memory::AddressSpace& space)
     // The constructing flow now runs as this scheduler's task 0
     m_previousTask = s_currentTask;
     s_currentTask = &m_bootTcb;
-    m_readyQueue[0] = &m_bootTcb;
-    m_threadCount = 1;
-    m_currentThreadIndex = 0;
+    m_tasks.pushBack(m_bootTcb);
+    m_current = &m_bootTcb;
     m_running = &m_bootTcb;
 
-    // Task 1 (idleIndex): neither it nor task 0 ever leaves the queue, so its index stays
+    // The second task: neither it nor the boot flow ever leaves the queue
     m_idleThread = new Thread(*this, space, idleLoop);
     m_idleThread->getTCB().name = "idle";
 
@@ -70,6 +77,8 @@ Scheduler::Scheduler(Drivers::TickSource& ticks, Memory::AddressSpace& space)
 
 Scheduler::~Scheduler()
 {
+    // The idle thread never ends: taken off first, so deleting it does not wait for it
+    removeTask(*m_idleThread);
     delete m_idleThread;
     if (s_currentTask == &m_bootTcb)
         s_currentTask = m_previousTask;
@@ -90,7 +99,7 @@ void Scheduler::onTick(void* scheduler)
 // (inside yield) to hlt: an interrupt that wakes a task in between would
 // otherwise be missed until the next one. "sti; hlt" turns them on and halts
 // in one step, sti takes effect after the next instruction.
-void Scheduler::idleLoop()
+int64_t Scheduler::idleLoop(void*)
 {
     while (true) {
         IOPort::disableInterrupts();
@@ -102,39 +111,28 @@ void Scheduler::idleLoop()
 void Scheduler::wakeSleepers()
 {
     uint64_t now = m_ticks.load();
-    for (uint32_t i = 0; i < m_threadCount; i++) {
-        if (m_readyQueue[i]->state == ThreadState::Sleeping && now >= m_readyQueue[i]->wakeTick)
-            m_readyQueue[i]->state = ThreadState::Ready;
+    for (TCB* task = m_tasks.first(); task; task = m_tasks.next(*task)) {
+        if (task->state == ThreadState::Sleeping && now >= task->wakeTick)
+            task->state = ThreadState::Ready;
     }
 }
 
-void Scheduler::removeAt(uint32_t index)
+void Scheduler::switchTo(TCB& next)
 {
-    for (uint32_t i = index; i + 1 < m_threadCount; i++)
-        m_readyQueue[i] = m_readyQueue[i + 1];
-
-    m_threadCount--;
-}
-
-void Scheduler::switchTo(uint32_t nextIndex)
-{
-    TCB* from = m_readyQueue[m_currentThreadIndex];
-    TCB* to = m_readyQueue[nextIndex];
+    TCB* from = m_current;
+    TCB* to = &next;
 
     // An exited thread leaves the queue here. Its stack is still in use
     // until switchTask is done, the owner frees it later.
-    if (from->state == ThreadState::Terminated) {
-        removeAt(m_currentThreadIndex);
-        if (nextIndex > m_currentThreadIndex)
-            nextIndex--;
-    } else if (from->state == ThreadState::Running) {
+    if (from->state == ThreadState::Terminated)
+        m_tasks.remove(*from);
+    else if (from->state == ThreadState::Running)
         from->state = ThreadState::Ready;
-    }
 
     to->state = ThreadState::Running;
     to->runs++;
     m_switchCount++;
-    m_currentThreadIndex = nextIndex;
+    m_current = to;
     m_running = to;
     s_currentTask = to;
 
@@ -154,49 +152,38 @@ void Scheduler::schedule()
 {
     wakeSleepers();
 
-    for (uint32_t k = 1; k < m_threadCount; k++) {
-        uint32_t index = (m_currentThreadIndex + k) % m_threadCount;
-        if (index != idleIndex && isRunnable(m_readyQueue[index])) {
-            switchTo(index);
+    TCB& idle = m_idleThread->getTCB();
+    for (TCB* task = m_tasks.nextAround(*m_current); task != m_current; task = m_tasks.nextAround(*task)) {
+        if (task != &idle && isRunnable(task)) {
+            switchTo(*task);
             return;
         }
     }
 
     // Keep running the current task; after a sleep it is only Ready
-    if (isRunnable(m_readyQueue[m_currentThreadIndex])) {
-        m_readyQueue[m_currentThreadIndex]->state = ThreadState::Running;
+    if (isRunnable(m_current)) {
+        m_current->state = ThreadState::Running;
         return;
     }
 
-    switchTo(idleIndex);
+    switchTo(idle);
 }
 
 void Scheduler::addTask(Thread& thread)
 {
-    if (m_threadCount < maxTasks) {
-        thread.getTCB().scheduler = this;
-        m_readyQueue[m_threadCount++] = &thread.getTCB();
-    } else {
-        printf("Scheduler: run queue full, %s is not added\n", thread.getName());
-    }
+    TCB& tcb = thread.getTCB();
+    tcb.scheduler = this;
+    m_tasks.pushBack(tcb);
 }
 
 void Scheduler::removeTask(Thread& thread)
 {
-    TCB* tcb = &thread.getTCB();
-
-    for (uint32_t i = 0; i < m_threadCount; i++) {
-        if (m_readyQueue[i] != tcb)
-            continue;
-
-        if (i == m_currentThreadIndex)
-            kernelPanic("Scheduler: a thread can not remove itself");
-
-        removeAt(i);
-        if (i < m_currentThreadIndex)
-            m_currentThreadIndex--;
+    TCB& tcb = thread.getTCB();
+    if (!tcb.schedulerLink.isLinked())
         return;
-    }
+    if (&tcb == m_current)
+        kernelPanic("Scheduler: a thread can not remove itself");
+    m_tasks.remove(tcb);
 }
 
 void Scheduler::yield()
@@ -211,15 +198,14 @@ void Scheduler::sleep(uint64_t ms)
         return;
     }
 
-    TCB* self = m_readyQueue[m_currentThreadIndex];
-    self->wakeTick = m_ticks.load() + ms;
-    self->state = ThreadState::Sleeping;
+    m_current->wakeTick = m_ticks.load() + ms;
+    m_current->state = ThreadState::Sleeping;
     schedule();
 }
 
 void Scheduler::block()
 {
-    m_readyQueue[m_currentThreadIndex]->state = ThreadState::Blocked;
+    m_current->state = ThreadState::Blocked;
     schedule();
 }
 
@@ -231,10 +217,10 @@ void Scheduler::unblock(TCB& tcb)
 
 void Scheduler::exit()
 {
-    if (m_readyQueue[m_currentThreadIndex] == &m_bootTcb)
+    if (m_current == &m_bootTcb)
         kernelPanic("Scheduler: the boot flow can not exit");
 
-    m_readyQueue[m_currentThreadIndex]->state = ThreadState::Terminated;
+    m_current->state = ThreadState::Terminated;
     schedule();
 
     // A terminated thread is never picked again
@@ -243,7 +229,12 @@ void Scheduler::exit()
 
 TCB& Scheduler::current()
 {
-    return *m_readyQueue[m_currentThreadIndex];
+    return *m_current;
 }
 
-} // namespace Threading
+const TCB& Scheduler::idleTask() const
+{
+    return m_idleThread->getTCB();
+}
+
+} // namespace Kernel::Threading

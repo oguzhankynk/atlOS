@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-namespace Firmware {
+namespace Kernel::Firmware {
 
 class SmbiosStructure;
 
@@ -34,4 +34,4 @@ struct ProcessorInformation {
 /// false if structure is not a type 4 of at least the 2.0 length
 bool decodeProcessorInformation(const SmbiosStructure& structure, ProcessorInformation& info);
 
-} // namespace Firmware
+} // namespace Kernel::Firmware

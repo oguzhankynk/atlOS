@@ -68,7 +68,10 @@ backtrace in it into function names.
 | Backtrace | the rbp walk from a test function down to boot.S, the frame limit, broken chains |
 | Thread stack | initial `rsp` is ABI aligned, stack page is freed on delete |
 | Backtrace in a thread | the walk stops at the top of a thread's stack (rbp = 0) |
-| Scheduler (isolated) | own schedulers on a fake tick source: round robin and exit, `sleep` tick by tick, `block`/`unblock`, removing a queued thread, the idle thread and CPU time, instances do not affect each other |
+| Scheduler (isolated) | own schedulers on a fake tick source: round robin and exit, `sleep` tick by tick, `block`/`unblock`, removing a queued thread and the destructor that waits, the idle thread and CPU time, instances do not affect each other |
+| Thread arguments, exit codes and wait (isolated) | the argument in, the return value out of `wait`, `exitThread` in the middle, kernel thread ids (process 0), `currentThread()` |
+| Scheduler and WaitQueue without a limit (isolated) | 40 threads on one scheduler, all waiting on one queue, their exit codes |
+| Intrusive list | push, remove from the middle, pop, `nextAround`, `contains` |
 | Scheduler sleep (kernel, real ticks) | the kernel scheduler with real ticks: the idle thread halts and gets the ticks, a sleeping thread |
 | Atomic, InterruptGuard, Spinlock | atomic operations and wrap around; guards nest and restore IF |
 | WaitQueue (isolated) | FIFO wake order, `wakeOne` does not switch, `wakeAll` |
@@ -92,7 +95,7 @@ backtrace in it into function names.
 | PS/2 keyboard and the character queue (fake interrupt controller) | IRQ 1 attached and unmasked, arrow keys as ANSI sequences, a reader blocked until characters arrive, a full queue drops new characters, sequences go in whole |
 | VMM translate and mappings | `translate` tells physical 0 from unmapped, refuses non canonical addresses, covers the physmap (and no more); `forEachMapping` finds the kernel, the identity map and 64 GB of physmap |
 | ELF64 parsing | a good two segment file; bad magic, 32-bit, wrong machine, not an executable, segments outside the file or the user range, sharing a page, the entry outside code, a broken header table |
-| User programs (ring 3, test disk) | `HELLO.ELF` prints and exits with 0, `FAULT.ELF` ends with 142 (user page fault, no panic), `BADPTR.ELF` gets every bad pointer refused, missing and non ELF files, two programs at once, `MALLOC.ELF` with a 4 MB heap, without one and above the limit, every page given back |
+| User programs (ring 3, test disk) | `HELLO.ELF` prints and exits with 0, `FAULT.ELF` ends with 142 (user page fault, no panic), `BADPTR.ELF` gets every bad pointer refused, missing and non ELF files, two programs at once, `MALLOC.ELF` with a 4 MB heap, without one and above the limit; `THREADS.ELF` (threads, exit codes, ids, stacks, what `waitThread` refuses), the lowest free pid, `THREXIT.ELF` (the end of main and a worker's `exitProcess` end every thread), `OVERFLOW.ELF` (a thread's guard page); every page given back |
 | Exception table (faults that are expected) | `readQword` on a non canonical (#GP) and an unmapped (page fault) address returns false and the kernel goes on; `readMsr`/`writeMsr` on EFER |
 | Page table walk | the kernel image (PML4 511, a 2 MB page), an unmapped address, the identity map |
 | Interrupt counts | the tick's vector (the APIC timer's `0x40`, or IRQ 0's `0x20`) counts one per millisecond |
@@ -100,7 +103,7 @@ backtrace in it into function names.
 | Address spaces (a second one, user pages) | a new address space shares the kernel half and the identity map; user pages only in the user range, 2 MB aligned, zeroed, with the asked flags; built while inactive, seen after `activate()`; the destructor gives back pages and tables; kernel pages appear in every address space |
 | Shell parser | words, quotes, limits; hex and decimal numbers, overflow |
 | Shell line editor | echo, Backspace and DEL, `\r\n` as one Enter, Ctrl+C, skipped escape sequences, history (order, duplicates, full), the length limit |
-| Shell commands (RAM disk) | every command on a FAT16 volume in RAM with the output captured: paths and `cd`, files, `echo >`/`>>`, `md`/`mw` on a test buffer, unmapped memory refused, `mem`, `vmmap`, `tasks` with a sleeping thread, `lspci` on a made up bus, `acpi` and `smbios` on made up tables, errors |
+| Shell commands (RAM disk) | every command on a FAT16 volume in RAM with the output captured: paths and `cd`, files, `echo >`/`>>`, `md`/`mw` on a test buffer, unmapped memory refused, `mem`, `vmmap`, `tasks` with a sleeping thread and its id, `ps`, `lspci` on a made up bus, `acpi` and `smbios` on made up tables, errors |
 
 ### Other machines
 
