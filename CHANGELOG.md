@@ -7,6 +7,18 @@ versions may change interfaces. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-04
+
+### Changed
+
+- Documentation site: a description for every page (the site's for the
+  home page, the first paragraph for the others), a descriptive title for
+  the home page and Open Graph tags for link previews
+  (`docs/theme/main.html`, `scripts/mkdocs_hooks.py`)
+- Documentation site: chapters split over two pages are numbered 5.1 and
+  5.2, 6.1 and 6.2, 10.1 and 10.2, 12.1 and 12.2, as in the tutorial's
+  overview
+
 ## [0.7.0] - 2026-12-03
 
 ### Added
@@ -392,7 +404,8 @@ First release.
 - libc was built with SSE although SSE is never enabled
 - serial writes did not wait for the transmitter between bytes
 
-[Unreleased]: https://github.com/oguzhankynk/atlOS/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/oguzhankynk/atlOS/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/oguzhankynk/atlOS/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/oguzhankynk/atlOS/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/oguzhankynk/atlOS/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/oguzhankynk/atlOS/compare/v0.5.0...v0.6.0
