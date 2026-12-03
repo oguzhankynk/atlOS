@@ -32,6 +32,11 @@ background is assumed.
   first, manages memory, the CPU's time and the devices, and lets other
   programs use them safely through a small interface (system calls). Its
   core, running with full privileges, is the **kernel**; atlOS is one.
+- **Process** and **thread**: a *process* is a running program as the
+  owner of its resources (its memory, its open files); a *thread* is one flow
+  of execution inside it (its registers and stack). A process has one or
+  more threads; the threads share the process's memory. The scheduler runs
+  threads, never processes (chapters 7 and 10).
 
 ## 1. Boot and long mode
 
@@ -74,8 +79,10 @@ same code for the kernel and for user programs). Try `mem`, `vmmap`,
 
 ## 7. Threads and the scheduler
 
-The context switch, a cooperative round robin scheduler, the idle thread and
-CPU time. Try `tasks`, `sched`, `top`.
+The context switch, a cooperative round robin scheduler over one list of
+every thread (linked through the threads themselves, so there is no limit
+but memory), the idle thread, CPU time, thread ids, and waiting for a
+thread's exit code. Try `tasks`, `sched`, `top`.
 [kernel/sched](../kernel/sched/README.md)
 
 ## 8. Synchronization
@@ -89,10 +96,13 @@ lost wakeup.
 A VFS and FAT16 on an ATA disk. Try `mount`, `ls /disk0`, `disk read 0`.
 [kernel/fs](../kernel/fs/README.md)
 
-## 10. User programs
+## 10. Processes, threads and user programs
 
-ELF loading, ring 3, system calls, the start stack and a program's heap;
-then writing a program yourself. Try `run /disk0/BIN/HELLO.ELF`,
+ELF loading, ring 3, system calls, the start stack and a program's heap; a
+process as the owner of the resources and its threads as what runs (how
+Linux and Windows split the two), thread stacks with guard pages, and how a
+program with several threads ends. Then writing a program yourself, in
+C++. Try `run /disk0/BIN/HELLO.ELF`, `run /disk0/BIN/THREADS.ELF`, `ps`,
 `run -heap 8 /disk0/BIN/MALLOC.ELF`.
 [kernel/proc](../kernel/proc/README.md),
 [user](../user/README.md)

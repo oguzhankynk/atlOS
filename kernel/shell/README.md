@@ -113,10 +113,26 @@ or page tables breaks the kernel. `0x7000` (low memory the PMM never hands
 out) or `0xb8000` (the VGA text buffer: a character appears top left) are
 harmless places to try.
 
-`tasks` lists the scheduler's queue: name, state, time left for sleepers,
-the stack, and `rsp` (for the running task: the current frame). `sched`
-shows each task's CPU time since boot, `top [ms]` over the next `ms`
-milliseconds (see *CPU time* in [`kernel/sched/README.md`](../sched/README.md)).
+`tasks` lists the scheduler's threads: the thread id as `pid.number` (`0.x`
+are kernel threads, process 0), name, state, time left for sleepers, the
+stack, and `rsp` (for the running task: the current frame). `ps` lists the
+processes: process 0 (the kernel) and the programs, with how many threads
+have not ended, their user stack pages, open files and whether they are
+running or dying. `sched` shows each thread's CPU time since boot, `top
+[ms]` over the next `ms` milliseconds (see *CPU time* in
+[`kernel/sched/README.md`](../sched/README.md)).
+
+```
+atlOS:/> tasks
+   tid    name         state     wakes in stack            rsp
+  *0.0    kernel       running   -        boot stack       0000000000412da0
+   0.1    idle         ready     -        ffffffff81400000 ffffffff815fff20
+  2 task(s), * = running (this shell); tid = pid.number
+atlOS:/> ps
+  pid  name         threads  stacks  files  state
+  0    kernel             2       -      -  running
+  threads: not yet ended; stacks: 2 MB user stack pages (one per thread not yet waited for)
+```
 
 ### Looking at the hardware
 
@@ -314,7 +330,7 @@ sequenceDiagram
   group, `disk read` of the RAM disk's boot sector, `lspci` on a made up
   bus (BARs, capabilities, bad addresses), `acpi` on made up tables (the
   list, the decoded MADT, a wrong checksum), `apic` without an APIC, `smbios`
-  on a made up table (the list, types 1, 4 and 17, errors), `tasks`, `sched` and `top` with a
+  on a made up table (the list, types 1, 4 and 17, errors), `tasks` (thread ids), `ps`, `sched` and `top` with a
   sleeping thread), *VMM translate and mappings*.
 - End to end (`scripts/run-shelltest.py`, `scripts/build.sh shelltest`, CI):
   boots the normal kernel with COM1 on a TCP socket and types commands the

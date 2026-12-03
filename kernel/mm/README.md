@@ -143,7 +143,7 @@ from a `Memory::AddressSpacePages`, which asks `AddressSpace::allocatePages`
 for 2 MB pages and gives them back when a whole chunk is free again.
 `kmalloc` and `operator new` can not be handed an object, so `kernelMain`
 constructs both and binds them once (`Memory::setKernelHeap`, which also
-binds the kernel address space for `Thread(entry)`); a `kmalloc` before that
+binds the kernel address space for `Thread(entry, arg)`); a `kmalloc` before that
 panics. A boundary global, see [docs/style.md](../../docs/style.md). `kfree`
 of a pointer the heap did not hand out, or freed twice, panics. No lock: the
 scheduler is cooperative and interrupt handlers must not allocate.

@@ -159,7 +159,7 @@ the same (`__ex_table`, used by `copy_from_user`).
 `int3` is a debugging aid, not an error: the handler prints the report
 (registers, and a backtrace for kernel code) and returns, and the code goes
 on after the `int3`. In the kernel `ATLOS_BREAKPOINT()` (`core/debug.hpp`)
-puts one anywhere; user programs call `breakpoint()` (`user/lib/atlos.h`).
+puts one anywhere; user programs call `breakpoint()` (`user/lib/atlos.hpp`).
 The breakpoint gate has DPL 3, so a program's `int3` reaches it instead of
 raising #GP. The shell's `int 3` tries it.
 

@@ -75,11 +75,11 @@ back, so the code after `wait()` is still inside the guard
 
 | Question | Options |
 |---|---|
-| Where do waiting threads live? | **a fixed array per wait queue** · a linked list through the TCBs ("intrusive", no limit, a thread is in one queue at a time) · per object lists allocated on the heap |
+| Where do waiting threads live? | a fixed array per wait queue (a limit) · **a linked list through the TCBs** ("intrusive": no limit, nothing allocated, a thread is in one queue at a time) · per object lists allocated on the heap |
 | Who gets a released semaphore unit or mutex? | **handed directly to the longest waiter** (FIFO, fair, no "stealing") · put back and everyone woken races for it (simpler wake, threads may starve) |
 | What does notify do? | **Mesa**: makes a waiter runnable, it checks again later (`while`) · Hoare: the waiter runs at once and the condition is guaranteed (`if` would do) |
 | Short critical sections | **interrupts off** (one CPU) · spinlock (SMP) · both (`spin_lock_irqsave` in Linux) |
-| Waiting with a timeout | **not yet** · a blocked thread that the timer also wakes, with a "why did I wake" result |
+| Waiting with a timeout, or cancelled | **not yet** · a blocked thread that the timer (or the end of its process) also wakes, with a "why did I wake" result. A dying program needs it to end a thread that waits for the keyboard, see [`kernel/proc`](../proc/README.md) |
 
 ## How atlOS does it
 
@@ -95,8 +95,11 @@ back, so the code after `wait()` is still inside the guard
   The scheduler's tick counter is one: the timer IRQ adds, threads read.
 - `InterruptGuard` (`interrupt_guard.hpp`): `cli` in the constructor, restore
   IF in the destructor. Nests.
-- `WaitQueue` (`wait_queue.cpp`): a ring buffer of `TCB*` with the
-  scheduler's capacity (16). `wait()` appends the current thread and
+- `WaitQueue` (`wait_queue.cpp`): a first in, first out list linked
+  through the waiting TCBs (`TCB::waitLink`, `kernel/lib/intrusive_list.hpp`):
+  any number of threads can wait, and waiting allocates nothing, so it
+  can not fail. A thread waits on at most one queue at a time, so one link
+  in its TCB is enough. `wait()` appends the current thread and
   `block()`s; `wakeOne()` takes the oldest and `unblock()`s it (just a state
   change, no switch, so it is fine in an interrupt handler). Destroying a
   queue with waiters panics.

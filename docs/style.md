@@ -25,7 +25,7 @@ scripts/build.sh format-check   # fail if a file is not formatted
 | variables, parameters, struct fields | camelCase | `pageIndex`, `lbaFirstSector` |
 | class data members | `m_` + camelCase | `m_name` |
 | static and namespace scope variables | `s_` + camelCase | `s_readyQueue` |
-| `constexpr` constants | camelCase | `maxTasks`, `pageSize2Mb` |
+| `constexpr` constants | camelCase | `maxProcesses`, `pageSize2Mb` |
 | macros | UPPER_CASE | `KERNEL_VIRTUAL_LOAD_OFFSET` |
 
 Acronyms in type names stay upper case (`CPUInfo`, `VGAColor`).
@@ -36,8 +36,18 @@ Which side of the system a name belongs to is part of the name:
 
 | Namespace | Code | Example |
 |---|---|---|
-| `Kernel::` | everything under `kernel/` | `Kernel::Memory::AddressSpace`, `Kernel::Threading::Scheduler` |
-| `Common::` | code built into the kernel and into user programs (`common/`) | `Common::Heap` |
+| `Kernel::` | everything under `kernel/` | `Kernel::Memory::AddressSpace`, `Kernel::Threading::Thread` |
+| `User::` | the user program library (`user/lib/`) | `User::Threading::Thread`, `User::Process::exitProcess` |
+| `Common::` | code built into the kernel and into user programs (`common/heap/`) | `Common::Heap` |
+| `Abi::` | the contract between the two: system call numbers, errors, ids (`common/abi/`) | `Abi::SysStartThread`, `Abi::ThreadId` |
+
+Where the kernel and the user library offer the same thing, they offer it
+with the **same names and signatures**, as separate classes with their own
+data: `Kernel::Threading::Thread` holds a TCB and a kernel stack,
+`User::Threading::Thread` a thread id, and code on either side writes
+`Threading::Thread t(entry, arg); t.wait();`. (SerenityOS keeps its kernel
+in `Kernel::` the same way; Windows NT's `Ps`, `Ke`, `Mm` prefixes are the
+idea in C.)
 
 Inside `Kernel::` the code names its neighbours without the prefix
 (`Memory::AddressSpace`), and so do the docs. A backtrace or a symbol shows
@@ -50,9 +60,14 @@ Exceptions, all excluded from the naming check:
 - names shared with assembly or the linker script (`kernelMain`,
   `switchTask`, `gdt_ptr`, `pml4`, `kernel_physical_end`, ...)
 - reserved and ABI names (`__cxa_*`, `__ctors_start`, `_text_start`, ...)
-- libc (standard C names), the C side of user programs (`user/`: `malloc`,
-  `atlos_start`, ...) and the multiboot headers in
+- libc and the standard C names user programs keep (`read`, `write`,
+  `open`, `close`, `malloc`, `free`, `strlen`, the `O_*` flags and `E*`
+  errors), the names the start code shares with crt0 and the linker script
+  (`atlos_start`, `__init_array_start`), and the multiboot headers in
   `kernel/arch/x86_64/boot` (copied from the spec)
+
+User programs are C++17 and follow the same naming as the kernel
+(`printHex`, `heapInfo`, `Threading::currentThread`).
 
 ## clang-tidy
 
@@ -101,7 +116,7 @@ controllers and timers (`Drivers::ApicInterruptController`, `Drivers::PIC`,
 `TickSource`), the physical memory manager
 (`Memory::PhysicalMemoryManager`), the kernel address space
 (`Memory::AddressSpace`) and the scheduler (`Threading::Scheduler`; threads
-get it as their entry point argument), all built by `kernelMain` in
+reach it through the current task), all built by `kernelMain` in
 `Cxx::Uninitialized` storage, and the console (`Drivers::SerialPort` and
 `Drivers::VGATextConsole` behind `CharacterSink`, bound to printf with
 `Core::setConsole`), and the kernel heap (`Common::Heap` on
