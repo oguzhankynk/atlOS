@@ -9,7 +9,7 @@ atlOS is an experimental x86_64 operating system written in C++17 for learning
 and research. 
 
 <p align="center">
-  <img src="docs/images/demo.gif" alt="atlOS booting in QEMU, then help, lspci, smbios, ls, a user program with arguments and tasks in the shell" width="720">
+  <img src="docs/images/demo.gif" alt="atlOS booting in QEMU, then help, lspci, smbios, ls, a user program with threads and tasks in the shell" width="720">
 </p>
 
 ## Status

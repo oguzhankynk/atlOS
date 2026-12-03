@@ -23,7 +23,7 @@ COMMANDS = [
     "lspci",
     "smbios",
     "ls /disk0/BIN",
-    'run /disk0/BIN/ARGS.ELF one "two words"',
+    "run /disk0/BIN/THREADS.ELF",
     "tasks",
 ]
 
