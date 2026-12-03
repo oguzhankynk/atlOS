@@ -1,0 +1,34 @@
+{#- Metadata for search engines and link previews: a descriptive title for
+    the home page (extra.home_title), and Open Graph and Twitter tags. -#}
+{% extends "base.html" %}
+
+{% block htmltitle %}
+  {%- if page.is_homepage and config.extra.home_title %}
+    <title>{{ config.extra.home_title }}</title>
+  {%- else %}
+    {{ super() }}
+  {%- endif %}
+{% endblock %}
+
+{% block extrahead %}
+  {%- if page.is_homepage and config.extra.home_title %}
+    {%- set title = config.extra.home_title %}
+  {%- else %}
+    {%- set title = (page.title | striptags) ~ " - " ~ config.site_name %}
+  {%- endif %}
+  {%- if page.meta and page.meta.description %}
+    {%- set description = page.meta.description %}
+  {%- else %}
+    {%- set description = config.site_description %}
+  {%- endif %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ title }}">
+  {%- if description %}
+  <meta property="og:description" content="{{ description }}">
+  {%- endif %}
+  {%- if page.canonical_url %}
+  <meta property="og:url" content="{{ page.canonical_url }}">
+  {%- endif %}
+  <meta name="twitter:card" content="summary">
+{% endblock %}
