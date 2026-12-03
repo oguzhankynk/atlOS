@@ -7,6 +7,8 @@ versions may change interfaces. See [docs/releasing.md](docs/releasing.md).
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-03
+
 ### Added
 
 - Processes and threads: `Process::Process` owns the address space, the
@@ -390,7 +392,8 @@ First release.
 - libc was built with SSE although SSE is never enabled
 - serial writes did not wait for the transmitter between bytes
 
-[Unreleased]: https://github.com/oguzhankynk/atlOS/compare/v0.6.1...HEAD
+[Unreleased]: https://github.com/oguzhankynk/atlOS/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/oguzhankynk/atlOS/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/oguzhankynk/atlOS/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/oguzhankynk/atlOS/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/oguzhankynk/atlOS/compare/v0.4.0...v0.5.0
