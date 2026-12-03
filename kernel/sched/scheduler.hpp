@@ -40,11 +40,7 @@ namespace Kernel::Threading {
 
 class Scheduler {
 public:
-    static constexpr uint32_t maxTasks = 16;
     static constexpr uint32_t tickPeriodNs = 1000000; // 1 ms
-
-    /// Queue index of the idle thread: after task 0, which is never removed either
-    static constexpr uint32_t idleIndex = 1;
 
     /**
      * @brief The calling flow becomes task 0 (it has no Thread object), the
@@ -80,46 +76,50 @@ public:
     void unblock(TCB& tcb);
 
     /**
-     * @brief End the current thread. It leaves the run queue and never runs again;
-     * its owner still has to delete the Thread object.
+     * @brief End the current thread. It leaves the run queue and never runs
+     * again; its owner still has to delete the Thread object. Threads end
+     * through exitThread (or by returning), which also wakes their waiters.
      */
     [[noreturn]] void exit();
 
     /// TCB of the running thread.
     TCB& current();
+    const TCB& current() const { return *m_current; }
 
     /// Milliseconds (ticks) since construction.
     uint64_t ticks() const { return m_ticks.load(); }
 
     /// Number of queued tasks, including the flow that constructed the scheduler and the idle thread.
-    uint32_t taskCount() const { return m_threadCount; }
+    uint32_t taskCount() const { return m_tasks.count(); }
 
     /// Context switches since construction.
     uint64_t switchCount() const { return m_switchCount; }
 
-    /// TCB of queued task index (0 .. taskCount() - 1), for listings.
-    const TCB& task(uint32_t index) const { return *m_readyQueue[index]; }
+    /// The queued tasks in queue order, for listings: the first, then the one after a task (nullptr at the end).
+    const TCB* firstTask() const { return m_tasks.first(); }
+    const TCB* nextTask(const TCB& task) const { return m_tasks.next(task); }
 
-    /// Index of the running task in the queue.
-    uint32_t currentIndex() const { return m_currentThreadIndex; }
+    /// The flow that constructed the scheduler (always first) and the idle thread (always second).
+    const TCB& bootTask() const { return m_bootTcb; }
+    const TCB& idleTask() const;
 
 private:
     static void onTick(void* scheduler);
 
-    static void idleLoop();
+    static int64_t idleLoop(void*);
 
     void wakeSleepers();
-    void removeAt(uint32_t index);
-    void switchTo(uint32_t nextIndex);
+    void switchTo(TCB& next);
     void schedule();
 
     // Context of the constructing flow (kernelMain). It has no Thread object,
     // but it must own a TCB so that the first switchTask has somewhere to save it.
     TCB m_bootTcb {};
 
-    TCB* m_readyQueue[maxTasks] {};
-    uint32_t m_threadCount {};
-    uint32_t m_currentThreadIndex {};
+    // Every task of this scheduler, runnable or not, in round robin order; a
+    // ring through the TCBs themselves, so there is no limit but memory
+    Utils::IntrusiveList<TCB, &TCB::schedulerLink> m_tasks;
+    TCB* m_current {};
 
     // Runs when no other task can, see idleLoop
     Thread* m_idleThread {};
@@ -127,8 +127,8 @@ private:
     // Incremented by the timer interrupt, read by threads
     Sync::Atomic<uint64_t> m_ticks;
 
-    // The task the timer interrupt charges its tick to. Set together with the
-    // queue index, but one aligned 8 byte store: the interrupt never sees it
+    // The task the timer interrupt charges its tick to. Set together with
+    // m_current, but one aligned 8 byte store: the interrupt never sees it
     // half changed. volatile: the interrupt reads it behind the compiler's back
     TCB* volatile m_running {};
 
@@ -154,6 +154,11 @@ Scheduler& currentScheduler();
 // The running task's scheduler, for threads
 void yield();
 void sleep(uint64_t ms);
-[[noreturn]] void exitThread();
+
+/// End the running thread with code: what its Thread::wait returns. As if its entry returned code.
+[[noreturn]] void exitThread(int64_t code);
+
+/// The running thread's id.
+Abi::ThreadId currentThread();
 
 } // namespace Kernel::Threading

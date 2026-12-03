@@ -2,7 +2,9 @@
  * The file system calls: writes /disk0/USER.TXT, appends to it, reads it
  * back, then checks the errors. Exits with 0 if everything went as expected.
  */
-#include "atlos.h"
+#include "atlos.hpp"
+
+using namespace User;
 
 static const char* const path = "/disk0/USER.TXT";
 
@@ -18,7 +20,7 @@ static void expect(int ok, const char* what)
     }
 }
 
-int main(void)
+int main()
 {
     // Create (or empty) the file and write a line
     long fd = open(path, O_WRONLY | O_CREAT | O_TRUNC);
@@ -46,7 +48,7 @@ int main(void)
     expect(open("/disk0/NOPE.TXT", O_RDONLY) == -ENOENT, "a missing file");
     expect(open("USER.TXT", O_RDONLY) == -ENOENT, "a relative path");
     expect(open("/disk0/BIN", O_RDONLY) == -EISDIR, "a directory");
-    expect(open((const char*)0xFFFFFFFF80000000UL, O_RDONLY) == -EFAULT, "a path in the kernel");
+    expect(open(reinterpret_cast<const char*>(0xFFFFFFFF80000000UL), O_RDONLY) == -EFAULT, "a path in the kernel");
     fd = open(path, O_RDONLY);
     expect(write(fd, "x", 1) == -EBADF, "writing a file open for reading");
     close(fd);

@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include <abi/abi.hpp>
+#include <lib/intrusive_list.hpp>
 #include <stdint.h>
 
 namespace Kernel::Memory {
@@ -47,6 +49,7 @@ struct Registers {
 } __attribute__((packed));
 
 class Scheduler;
+class Thread;
 
 struct TCB {
     Registers regs; // Must stay first, switchTask takes &regs
@@ -63,16 +66,30 @@ struct TCB {
     uintptr_t stackBase; // 0: not a Thread's stack (the boot flow)
     uint64_t stackSize;
 
-    void* owner; // the user program this thread runs, nullptr for kernel threads
+    // The thread's id (Abi::ThreadId): pid 0 and a number for a kernel
+    // thread; a program's threads get theirs from Process::Runtime
+    Abi::ThreadId id;
+
+    void* owner; // the process (Process::Process) of a program's thread, nullptr: process 0, the kernel
+    Thread* thread; // the Thread this is the TCB of, nullptr for a scheduler's boot flow
 
     Scheduler* scheduler; // the scheduler that runs this task (set when it is queued)
+
+    // On the scheduler's list of tasks while queued
+    Utils::ListNode schedulerLink;
+    // On a WaitQueue while waiting there (a task waits on at most one)
+    Utils::ListNode waitLink;
 };
 
 class ThreadImpl;
 
-/// A thread's code. It reaches its scheduler through Threading::yield(),
-/// Threading::sleep(), ... (the running task's scheduler).
-using EntryPoint = void (*)();
+/**
+ * @brief A thread's code: it gets the arg it was started with, and what it
+ * returns is its exit code (as if it called exitThread). It reaches its
+ * scheduler through Threading::yield(), Threading::sleep(), ... (the running
+ * task's scheduler).
+ */
+using EntryPoint = int64_t (*)(void* arg);
 
 class Thread {
 public:
@@ -80,28 +97,50 @@ public:
      * @param scheduler Runs the thread; must outlive it.
      * @param addressSpace Where the thread's 2 MB stack page is allocated; must
      *                     outlive the thread.
+     * @param arg Handed to entry.
      * @param addToScheduler Queue the thread right away.
      */
-    Thread(Scheduler& scheduler, Memory::AddressSpace& addressSpace, EntryPoint entry, bool addToScheduler = true);
+    Thread(Scheduler& scheduler, Memory::AddressSpace& addressSpace, EntryPoint entry, void* arg = nullptr,
+        bool addToScheduler = true);
 
     /**
      * @brief A thread on the caller's scheduler (Threading::currentScheduler())
      * with its stack in the kernel address space (Memory::kernelAddressSpace()).
      */
-    explicit Thread(EntryPoint entry, bool addToScheduler = true);
+    explicit Thread(EntryPoint entry, void* arg = nullptr, bool addToScheduler = true);
 
     Thread(const Thread&) = delete;
 
+    /**
+     * @brief Waits for the thread to end if it is still on its scheduler
+     * (std::jthread does the same), then frees its stack. A thread that was
+     * never queued, or was taken off with Scheduler::removeTask, is freed at once.
+     */
     ~Thread();
 
     Thread& operator=(const Thread&) = delete;
+
+    /**
+     * @brief Sleep until the thread has ended (its entry returned or it called
+     * exitThread), then its exit code. Right away if it already has. A thread
+     * can not wait for itself (panic).
+     */
+    int64_t wait();
+
+    /// Its entry has returned or it called exitThread; it will not run again.
+    bool hasEnded() const;
+
+    Abi::ThreadId id() const;
 
     TCB& getTCB();
 
     const char* getName() const;
 
+    /// End the thread with code. Only the thread itself calls it, through exitThread.
+    [[noreturn]] void finish(int64_t code);
+
 private:
     ThreadImpl* m_impl {};
 };
 
-} // namespace Thread
+} // namespace Kernel::Threading

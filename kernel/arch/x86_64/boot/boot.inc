@@ -27,7 +27,7 @@
 #error "KERNEL_VIRTUAL_LOAD_OFFSET is not defined! Please define it in CMake or before including this file."
 #endif
 
-#define KERNEL_BOOT_STACK_SIZE 0x4000
+#define KERNEL_BOOT_STACK_SIZE 0x10000 // 64 KB: kernelMain, the shell and the self tests run on it
 #define KERNEL_BOOT_STACK_ALIGNMENT 0x1000
 
 #define KERNEL_VIRTUAL_START (KERNEL_PHYSICAL_START + KERNEL_VIRTUAL_LOAD_OFFSET)

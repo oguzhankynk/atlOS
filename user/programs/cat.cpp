@@ -2,7 +2,9 @@
  * Prints the files named on its command line: argv and the file system calls
  * together. Paths start at the root ("run /disk0/BIN/CAT.ELF /disk0/HELLO.TXT").
  */
-#include "atlos.h"
+#include "atlos.hpp"
+
+using namespace User;
 
 int main(int argc, char** argv)
 {

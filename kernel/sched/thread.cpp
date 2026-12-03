@@ -20,37 +20,53 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <core/panic.hpp>
 #include <mm/heap.hpp>
 #include <mm/vmm.hpp>
 #include <sched/scheduler.hpp>
+#include <sync/interrupt_guard.hpp>
+#include <sync/wait_queue.hpp>
 
 namespace Kernel::Threading {
-static uint16_t s_taskIdCounter {};
+
+// Numbers for kernel threads (process 0): 0 is the boot flow, threads count from 1
+static uint32_t s_kernelThreadNumber { 1 };
 
 class ThreadImpl {
 public:
-    ThreadImpl(Scheduler& scheduler, Memory::AddressSpace& addressSpace, EntryPoint entry); // Constructor to initialize the thread
+    ThreadImpl(Scheduler& scheduler, Memory::AddressSpace& addressSpace, EntryPoint entry, void* arg, Thread& thread);
     ~ThreadImpl(); // Gives the stack page back
     Scheduler& m_scheduler; // Runs the thread
     Memory::AddressSpace& m_addressSpace; // Owner of the stack page
     TCB m_tcb {}; // Thread Control Block (TCB) to store thread context
     EntryPoint m_entry {}; // Entry point function for the thread
+    void* m_arg {}; // Handed to m_entry
     char m_name[16] {}; // Thread name (for debugging purposes)
     static constexpr size_t stackSize = Memory::pageSize2Mb; // Stack size for the thread
     uint8_t* m_stack {}; // Stack for the thread, its own 2 MB page
+
+    // Set by finish: wait() returns m_exitCode once m_ended is true; the
+    // threads in wait() sleep on m_waiters until then
+    bool m_ended {};
+    int64_t m_exitCode {};
+    Sync::WaitQueue m_waiters;
+
     static void threadStartPoint(void* obj); // Static function to start the thread
 };
 
-ThreadImpl::ThreadImpl(Scheduler& scheduler, Memory::AddressSpace& addressSpace, EntryPoint entry)
+ThreadImpl::ThreadImpl(Scheduler& scheduler, Memory::AddressSpace& addressSpace, EntryPoint entry, void* arg,
+    Thread& thread)
     : m_scheduler(scheduler)
     , m_addressSpace(addressSpace)
     , m_entry { entry }
+    , m_arg { arg }
 {
     // A page of its own keeps the stack 2 MB aligned (so the top is 16 byte
     // aligned as the ABI needs) and out of the heap. allocatePages panics on OOM.
     m_stack = static_cast<uint8_t*>(m_addressSpace.allocatePages(stackSize / Memory::pageSize2Mb));
 
-    snprintf(m_name, 16, "t%d", s_taskIdCounter++);
+    uint32_t number = s_kernelThreadNumber++;
+    snprintf(m_name, 16, "t%u", number);
 
     // Set up the stack
     memset(m_stack, 0x00, stackSize);
@@ -58,6 +74,8 @@ ThreadImpl::ThreadImpl(Scheduler& scheduler, Memory::AddressSpace& addressSpace,
     // Set up the TCB (Thread Control Block)
     m_tcb.state = ThreadState::Ready;
     m_tcb.name = m_name;
+    m_tcb.id = Abi::makeThreadId(0, number);
+    m_tcb.thread = &thread;
     m_tcb.stackBase = reinterpret_cast<uintptr_t>(m_stack);
     m_tcb.stackSize = stackSize;
     m_tcb.regs.rax = 0;
@@ -109,15 +127,13 @@ void ThreadImpl::threadStartPoint(void* obj)
     // Set the thread state to Running
     thread->m_tcb.state = ThreadState::Running;
 
-    // Call the entry point function
-    thread->m_entry();
-
-    // Thread has finished execution, leave the run queue for good
-    thread->m_scheduler.exit();
+    // What the entry returns is the exit code, as if it called exitThread
+    exitThread(thread->m_entry(thread->m_arg));
 }
 
-Thread::Thread(Scheduler& scheduler, Memory::AddressSpace& addressSpace, EntryPoint entry, bool addToScheduler)
-    : m_impl { new ThreadImpl(scheduler, addressSpace, entry) }
+Thread::Thread(Scheduler& scheduler, Memory::AddressSpace& addressSpace, EntryPoint entry, void* arg,
+    bool addToScheduler)
+    : m_impl { new ThreadImpl(scheduler, addressSpace, entry, arg, *this) }
 {
     if (addToScheduler) {
         scheduler.addTask(*this);
@@ -126,16 +142,52 @@ Thread::Thread(Scheduler& scheduler, Memory::AddressSpace& addressSpace, EntryPo
 
 Thread::~Thread()
 {
-    // Destructor to clean up resources
+    // Still queued and not ended: it may run yet, so wait for it (a queued
+    // thread that never got to run starts now)
+    if (m_impl->m_tcb.schedulerLink.isLinked() && !m_impl->m_ended)
+        wait();
 
     // The scheduler must not keep a pointer to the TCB we are about to free
     m_impl->m_scheduler.removeTask(*this);
     delete m_impl;
 }
 
-Thread::Thread(EntryPoint entry, bool addToScheduler)
-    : Thread(currentScheduler(), Memory::kernelAddressSpace(), entry, addToScheduler)
+Thread::Thread(EntryPoint entry, void* arg, bool addToScheduler)
+    : Thread(currentScheduler(), Memory::kernelAddressSpace(), entry, arg, addToScheduler)
 {
+}
+
+int64_t Thread::wait()
+{
+    if (&m_impl->m_tcb == &currentTask())
+        kernelPanic("Thread::wait: a thread can not wait for itself");
+
+    // Checked and waited for under one guard: an end between the two would be missed
+    Sync::InterruptGuard guard;
+    while (!m_impl->m_ended)
+        m_impl->m_waiters.wait();
+    return m_impl->m_exitCode;
+}
+
+bool Thread::hasEnded() const
+{
+    return m_impl->m_ended;
+}
+
+Abi::ThreadId Thread::id() const
+{
+    return m_impl->m_tcb.id;
+}
+
+void Thread::finish(int64_t code)
+{
+    // The waiters become runnable now and run after this thread has left the
+    // queue for good (cooperative: nothing runs in between), so they may
+    // delete it at once
+    m_impl->m_exitCode = code;
+    m_impl->m_ended = true;
+    m_impl->m_waiters.wakeAll();
+    m_impl->m_scheduler.exit();
 }
 
 TCB& Thread::getTCB()
@@ -148,4 +200,4 @@ const char* Thread::getName() const
     return m_impl->m_name;
 }
 
-} // namespace Thread
+} // namespace Kernel::Threading

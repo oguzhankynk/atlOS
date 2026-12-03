@@ -2,7 +2,9 @@
  * Reads a line from the keyboard and answers: shows read(0), which is raw,
  * so the program echoes what it reads and handles Backspace itself.
  */
-#include "atlos.h"
+#include "atlos.hpp"
+
+using namespace User;
 
 // One line into line (at most size - 1 characters, then '\0'); Enter ends it
 static unsigned long readLine(char* line, unsigned long size)
@@ -31,7 +33,7 @@ static unsigned long readLine(char* line, unsigned long size)
     }
 }
 
-int main(void)
+int main()
 {
     char name[32];
     print("What is your name? ");
@@ -43,7 +45,7 @@ int main(void)
     print("Hello, ");
     print(name);
     print("! I am process ");
-    print_number(getpid());
+    printNumber(Process::currentProcess());
     print(".\n");
     return 0;
 }

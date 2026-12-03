@@ -1,7 +1,9 @@
 /* A breakpoint in ring 3: the kernel shows the registers, the program goes on. */
-#include "atlos.h"
+#include "atlos.hpp"
 
-int main(void)
+using namespace User;
+
+int main()
 {
     print("before the breakpoint\n");
     breakpoint();
